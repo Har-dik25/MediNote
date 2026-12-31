@@ -13,7 +13,7 @@ export function ThemeSwitch() {
   function toggleTheme() {
     const theme = dark ? 'light' : 'dark';
     document.documentElement.dataset.theme = theme;
-    document.querySelector('meta[name="theme-color"]').content = dark ? '#ffffff' : '#0c1224';
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#fffdf9' : '#1b1218';
     setDark(!dark);
     try { localStorage.setItem('mediTheme', theme); } catch { /* Session-only preference. */ }
   }

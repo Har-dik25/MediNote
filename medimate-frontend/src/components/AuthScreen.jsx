@@ -12,7 +12,7 @@ export default function AuthScreen({ title, subtitle, children, signup = false }
 
   return <main className="auth">
     <aside className="scene">
-      <img className="landscape" src="/blue-hour.webp" alt="" fetchpriority="high" />
+      <img className="landscape" src="/sunset.webp" alt="" fetchpriority="high" />
       <Brand />
       <div className="scene-copy">
         <p>Less paperwork.<br /><em>More patient time.</em></p>

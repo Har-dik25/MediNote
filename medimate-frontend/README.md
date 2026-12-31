@@ -25,4 +25,4 @@ The Vercel project root is medimate-frontend. Render builds backend/Dockerfile f
 
 ## Artwork
 
-The [blue hour illustration](public/blue-hour.webp) was created using the built-in image generation tool, then encoded as WebP. The [generation prompts](../docs/illustration.md) are available for future updates.
+The [sunset illustration](public/sunset.webp) was created using the built-in image generation tool, then encoded as WebP. The [generation prompts](../docs/illustration.md) are available for future updates.
