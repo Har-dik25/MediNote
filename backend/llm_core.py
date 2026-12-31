@@ -155,15 +155,15 @@ def extract_clinical_entities(transcript: str) -> dict:
         log_request(logger, "extract_clinical_entities", transcript[:100] + "...")
         
         # Use a highly capable free model
-        llm = ChatGroq(temperature=0, groq_api_key=GROQ_API_KEY, model="llama-3.3-70b-versatile")
+        llm = ChatGroq(temperature=0, groq_api_key=GROQ_API_KEY, model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"), timeout=25, max_retries=0)
         
         prompt_template = """
         Extract the drugs and medical conditions mentioned in the following clinical text (transcript and SOAP note).
         Return the result strictly as a valid JSON object with the following schema:
-        {
+        {{
             "drugs": ["drug1", "drug2"], // list of up to 2 medications mentioned. Empty list if none.
             "condition": "primary condition" // a single primary medical condition mentioned, or empty string if none.
-        }
+        }}
         
         Clinical Text:
         {transcript}
@@ -290,6 +290,7 @@ def generate_soap_note(transcript: str, region: str = None) -> dict:
         elapsed = (time.time() - start_time) * 1000
         log_response(logger, "generate_soap", elapsed, success=True, mode="mock")
         return {
+            "mode": "mock",
             "soap_note": mock_note.strip() + SAFETY_DISCLAIMER,
             "context_used": rag_context,
             "rag_enabled": rag_enabled,
@@ -298,7 +299,7 @@ def generate_soap_note(transcript: str, region: str = None) -> dict:
 
     try:
         # Use Llama 3 70b as it is highly capable and free on Groq
-        llm = ChatGroq(temperature=0, groq_api_key=GROQ_API_KEY, model="llama-3.3-70b-versatile")
+        llm = ChatGroq(temperature=0, groq_api_key=GROQ_API_KEY, model=os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile"), timeout=25, max_retries=0)
 
         if rag_context:
             prompt = PromptTemplate(
@@ -332,7 +333,8 @@ def generate_soap_note(transcript: str, region: str = None) -> dict:
         log_response(logger, "generate_soap", elapsed, success=False, error=str(e))
         logger.error(f"SOAP generation failed: {e}", exc_info=True)
         return {
-            "soap_note": f"Error generating SOAP note: {str(e)}",
+            "mode": "error",
+            "soap_note": "Error generating SOAP note.",
             "context_used": rag_context,
             "rag_enabled": rag_enabled,
             "safety": safety,

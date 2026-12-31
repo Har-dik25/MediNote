@@ -124,9 +124,9 @@ def lookup_guideline(condition: str, top_k: int = 3, region: str = None) -> str:
         source = r["metadata"].get("source", "Unknown")
         guideline_name = r["metadata"].get("guideline", "Unknown")
         result_region = r["metadata"].get("region", "?")
-        relevance = round(1.0 - r.get("distance", 0.5), 2)
+        relevance = '' if r.get('method') == 'bm25' else f', relevance: {1.0 - r.get("distance", 0.5):.2f}'
 
-        output_parts.append(f"\n---\n**Source: {source} — {guideline_name}** (region: {result_region}, relevance: {relevance})")
+        output_parts.append(f"\n---\n**Source: {source} — {guideline_name}** (region: {result_region}{relevance})")
         # Truncate long text for display
         text = r["text"][:500] + "..." if len(r["text"]) > 500 else r["text"]
         output_parts.append(text)

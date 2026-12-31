@@ -1,28 +1,44 @@
-import warnings
-# Suppress huggingface warnings for cleaner output
-warnings.filterwarnings("ignore")
+"""Transcribe on the API host, limiting simultaneous model use on small instances."""
+import os
+from functools import lru_cache
+from threading import Lock
 
-try:
+_inference = Lock()
+
+
+@lru_cache(maxsize=1)
+def _model():
+    if os.getenv("MEDIMATE_INDEX"):
+        from faster_whisper import WhisperModel
+        return WhisperModel("/app/whisper-tiny", device="cpu", compute_type="int8", cpu_threads=2)
     from transformers import pipeline
-except ImportError:
-    pipeline = None
+    return pipeline("automatic-speech-recognition", model="openai/whisper-tiny")
 
-# We use a very small model by default to ensure it runs on standard laptops without GPU easily.
-# In a real production setup, we might use "openai/whisper-small" or "openai/whisper-base".
-MODEL_NAME = "openai/whisper-tiny"
+
+def _samples(path):
+    # Browser recordings often have no duration header. Bound the decoded audio.
+    import av
+    import numpy as np
+    rate = 16000
+    samples = np.empty(rate * 900, dtype=np.float32)
+    offset = 0
+    resampler = av.AudioResampler(format="flt", layout="mono", rate=rate)
+    with av.open(path, options={"protocol_whitelist": "file"}) as media:
+        for frame in media.decode(audio=0):
+            for part in resampler.resample(frame):
+                end = offset + part.samples
+                if end > samples.size:
+                    raise ValueError("The recording exceeds 15 minutes.")
+                samples[offset:end] = part.to_ndarray().ravel()
+                offset = end
+    if not offset:
+        raise ValueError("Empty recording.")
+    return samples[:offset]
+
 
 def process_audio(audio_path: str) -> str:
-    """
-    Transcribes an audio file using local Whisper model via HuggingFace transformers.
-    Zero-cost implementation.
-    """
-    if pipeline is None:
-        return "[Mock Transcription] Patient presents with mild headache and fever for 3 days. Prescribed paracetamol. Need to check interactions if taking other meds."
-    
-    try:
-        transcriber = pipeline("automatic-speech-recognition", model=MODEL_NAME)
-        result = transcriber(audio_path)
-        return result.get("text", "")
-    except Exception as e:
-        print(f"Error in transcription: {e}")
-        return f"[Error in transcription fallback] Could not process audio: {str(e)}"
+    with _inference:
+        if os.getenv("MEDIMATE_INDEX"):
+            segments, _ = _model().transcribe(_samples(audio_path), beam_size=1)
+            return " ".join(s.text.strip() for s in segments).strip()
+        return _model()(audio_path).get("text", "").strip()

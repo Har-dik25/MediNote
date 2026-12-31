@@ -36,6 +36,10 @@ except ImportError:
     SentenceTransformer = None
 
 from data_processor import process_all_data
+import lite_index
+
+if lite_index.INDEX:
+    RAG_AVAILABLE = True
 
 
 # --- Configuration ---
@@ -230,6 +234,8 @@ def search_guidelines(query: str, top_k: int = 3, region: Optional[str] = None) 
     Returns:
         List of dicts with 'text', 'metadata', and 'distance' keys
     """
+    if lite_index.INDEX:
+        return lite_index.search(COLLECTION_GUIDELINES, query, top_k, _resolve_region_filter(region))
     try:
         collection = _get_or_create_collection(COLLECTION_GUIDELINES)
         if collection.count() == 0:
@@ -264,6 +270,8 @@ def search_icd10(query: str, top_k: int = 5) -> List[Dict]:
     Returns:
         List of dicts with ICD-10 code info
     """
+    if lite_index.INDEX:
+        return lite_index.search(COLLECTION_ICD10, query, top_k)
     try:
         collection = _get_or_create_collection(COLLECTION_ICD10)
         if collection.count() == 0:
@@ -291,6 +299,8 @@ def search_drugs(query: str, top_k: int = 3) -> List[Dict]:
     Returns:
         List of dicts with drug information
     """
+    if lite_index.INDEX:
+        return lite_index.search(COLLECTION_DRUGS, query, top_k)
     try:
         collection = _get_or_create_collection(COLLECTION_DRUGS)
         if collection.count() == 0:
@@ -342,6 +352,8 @@ def _format_results(results) -> List[Dict]:
 
 def get_collection_stats() -> Dict:
     """Return statistics about the vector store collections."""
+    if lite_index.INDEX:
+        return lite_index.stats()
     try:
         client = _get_chroma_client()
         stats = {}

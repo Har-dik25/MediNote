@@ -1,6 +1,6 @@
 from fastapi import FastAPI, UploadFile, File, Form, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 import tempfile
 import os
 from typing import Optional
@@ -21,7 +21,7 @@ app = FastAPI(
 # Enable CORS for frontend communication
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, specify the frontend URL
+    allow_origins=["https://medi-note-rho.vercel.app", "http://localhost:5173"],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -29,7 +29,7 @@ app.add_middleware(
 
 # Pydantic models for request bodies
 class TranscriptRequest(BaseModel):
-    transcript: str
+    transcript: str = Field(max_length=24000)
     region: Optional[str] = None
 
 class DrugInteractionRequest(BaseModel):
@@ -60,86 +60,62 @@ async def health_check():
     stats = get_collection_stats() if RAG_AVAILABLE else {}
     return {
         "status": "healthy",
+        "revision": os.getenv("RENDER_GIT_COMMIT", "local")[:12],
+        "retrieval": "full-text" if os.getenv("MEDIMATE_INDEX") else "vector",
         "rag_available": RAG_AVAILABLE,
         "collection_stats": stats
     }
 
 @app.post("/api/generate-soap/text")
-async def generate_soap_from_text(request: TranscriptRequest):
-    """Generates a SOAP note and suggests ICD-10 and tests from a text transcript."""
-    if not request.transcript.strip():
-        raise HTTPException(status_code=400, detail="Transcript cannot be empty.")
-        
-    soap_result = generate_soap_note(request.transcript, region=request.region)
-    
-    print(f"[DEBUG] About to call suggest_icd10, RAG_AVAILABLE={RAG_AVAILABLE}")
-    try:
-        icd10_suggestions = suggest_icd10(request.transcript, top_k=5)
-        print(f"[DEBUG] icd10_suggestions count: {len(icd10_suggestions)}")
-    except Exception as e:
-        print(f"[DEBUG] suggest_icd10 EXCEPTION: {e}")
-        icd10_suggestions = []
-
-    try:
-        test_suggestions = suggest_tests(request.transcript, top_k=5, region=request.region)
-        print(f"[DEBUG] test_suggestions count: {len(test_suggestions)}")
-    except Exception as e:
-        print(f"[DEBUG] suggest_tests EXCEPTION: {e}")
-        test_suggestions = []
-    
-    combined_text = f"Transcript:\n{request.transcript}\n\nSOAP Note:\n{soap_result.get('soap_note', '')}"
-    try:
-        extracted_entities = extract_clinical_entities(combined_text)
-        print(f"[DEBUG] extracted_entities: {extracted_entities}")
-    except Exception as e:
-        print(f"[DEBUG] extract_clinical_entities EXCEPTION: {e}")
-        extracted_entities = {"drugs": [], "condition": ""}
-    
+def generate_soap_from_text(request: TranscriptRequest):
+    """Keep blocking inference off the event loop and reject simulated results."""
+    text = request.transcript.strip()
+    if not text:
+        raise HTTPException(400, "Transcript cannot be empty.")
+    soap = generate_soap_note(text, region=request.region)
+    if soap.get("mode") == "mock":
+        raise HTTPException(503, "AI generation is not configured. You can still write a note manually.")
+    if soap.get("mode") == "error":
+        raise HTTPException(502, "AI generation failed. Try again or write a note manually.")
     return {
-        "soap": soap_result,
-        "icd10": icd10_suggestions,
-        "tests": test_suggestions,
-        "extracted_entities": extracted_entities
+        "soap": soap,
+        "icd10": suggest_icd10(text, top_k=5),
+        "tests": suggest_tests(text, top_k=5, region=request.region),
+        "extracted_entities": extract_clinical_entities(text + "\n" + soap["soap_note"])
     }
+
+
+@app.post("/api/transcribe")
+def transcribe(file: UploadFile = File(...)):
+    suffix = os.path.splitext(file.filename or "")[1].lower()
+    if suffix not in {".mp3", ".wav", ".webm", ".m4a", ".mp4", ".ogg"}:
+        raise HTTPException(400, "Unsupported audio format.")
+    if file.size is None or not 0 < file.size <= 25 * 1024 * 1024:
+        raise HTTPException(413, "Choose a nonempty recording up to 25 MB.")
+    with tempfile.TemporaryDirectory() as directory:
+        path = os.path.join(directory, "audio" + suffix)
+        with open(path, "wb") as output:
+            while chunk := file.file.read(1024 * 256):
+                output.write(chunk)
+        try:
+            transcript = process_audio(path)
+        except Exception as exc:
+            raise HTTPException(422, "Could not transcribe this audio. Try a shorter MP3 or WAV file.") from exc
+    if not transcript:
+        raise HTTPException(422, "No speech detected. Try another recording.")
+    return {"transcript": transcript}
+
 
 @app.post("/api/generate-soap/audio")
-async def generate_soap_from_audio(file: UploadFile = File(...), region: Optional[str] = Form(None)):
-    """Transcribes an audio file and generates a SOAP note."""
-    if not file.filename.endswith(('.mp3', '.wav')):
-        raise HTTPException(status_code=400, detail="Only .mp3 and .wav files are supported.")
-        
-    # Save uploaded file to a temporary location
-    try:
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as tmp:
-            contents = await file.read()
-            tmp.write(contents)
-            tmp_path = tmp.name
-            
-        # Process audio
-        transcript = process_audio(tmp_path)
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Audio processing failed: {str(e)}")
-    finally:
-        if os.path.exists(tmp_path):
-            os.remove(tmp_path)
-            
-    soap_result = generate_soap_note(transcript, region=region)
-    icd10_suggestions = suggest_icd10(transcript, top_k=5)
-    test_suggestions = suggest_tests(transcript, top_k=5, region=region)
-    
-    combined_text = f"Transcript:\n{transcript}\n\nSOAP Note:\n{soap_result.get('soap_note', '')}"
-    extracted_entities = extract_clinical_entities(combined_text)
-    
-    return {
-        "transcript": transcript,
-        "soap": soap_result,
-        "icd10": icd10_suggestions,
-        "tests": test_suggestions,
-        "extracted_entities": extracted_entities
-    }
+def generate_soap_from_audio(file: UploadFile = File(...), region: Optional[str] = Form(None)):
+    transcript = transcribe(file)["transcript"]
+    if len(transcript) > 24000:
+        raise HTTPException(413, "Please use a shorter recording.")
+    return {"transcript": transcript, **generate_soap_from_text(TranscriptRequest(transcript=transcript, region=region))}
+
 
 @app.post("/api/tools/drug-interaction")
-async def check_interaction(request: DrugInteractionRequest):
+def check_interaction(request: DrugInteractionRequest):
     """Checks for interactions between two drugs via OpenFDA."""
     result = check_drug_interaction(request.drug1, request.drug2)
     return {"interaction": result}
@@ -174,7 +150,7 @@ async def get_tests(request: QueryRequest):
 async def signup(request: SignupRequest):
     """Registers a new user."""
     # The dictionary conversion lets us pass it directly to create_user
-    user_data = request.dict()
+    user_data = request.model_dump()
     
     # Validation checks
     if not user_data.get('name') or not user_data['name'].strip():
@@ -228,4 +204,3 @@ async def logout():
 async def update_profile():
     """Profile update endpoint stub."""
     raise HTTPException(status_code=501, detail="Profile update not yet implemented")
-
