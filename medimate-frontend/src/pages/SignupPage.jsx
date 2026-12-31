@@ -1,137 +1,63 @@
 import { useState } from 'react';
-import { Link, Navigate, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
+import { ArrowRight, LockKeyhole, Mail, UserRound } from 'lucide-react';
+import AuthScreen from '../components/AuthScreen.jsx';
+import { Field, Message, regions, specialties } from '../components/UI.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { ApiError } from '../api/index.js';
-
-const SPECIALTIES = ['General practice', 'Internal medicine', 'Pediatrics', 'Cardiology', 'Psychiatry', 'Other'];
-const REGIONS = ['UK (NICE)', 'US (USPSTF)', 'EU (EMA)'];
 
 export default function SignupPage() {
-  const { status, signup } = useAuth();
-  const navigate = useNavigate();
-
-  const [form, setForm] = useState({
-    name: '', email: '', password: '', confirmPassword: '',
-    clinicName: '', specialty: SPECIALTIES[0], phone: '', region: REGIONS[0]
-  });
+  const { signup } = useAuth();
   const [errors, setErrors] = useState({});
-  const [formError, setFormError] = useState('');
-  const [submitting, setSubmitting] = useState(false);
+  const [pending, setPending] = useState(false);
+  const [step, setStep] = useState(1);
 
-  if (status === 'authenticated') return <Navigate to="/" replace />;
-
-  function set(field, value) {
-    setForm((f) => ({ ...f, [field]: value }));
-  }
-
-  function validate() {
-    const e = {};
-    if (!form.name.trim()) e.name = 'Enter your full name.';
-    if (!form.email.trim()) e.email = 'Enter your work email.';
-    else if (!/^\S+@\S+\.\S+$/.test(form.email.trim())) e.email = 'Enter a valid email address.';
-    if (!form.password || form.password.length < 8) e.password = 'Use at least 8 characters.';
-    if (form.confirmPassword !== form.password) e.confirmPassword = 'Passwords do not match.';
-    setErrors(e);
-    return Object.keys(e).length === 0;
-  }
-
-  async function handleSubmit(ev) {
-    ev.preventDefault();
-    setFormError('');
-    if (!validate()) return;
-    setSubmitting(true);
+  async function submit(event) {
+    event.preventDefault();
+    const { confirmation, ...data } = Object.fromEntries(new FormData(event.currentTarget));
+    const next = {};
+    data.name = data.name.trim();
+    data.email = data.email.trim();
+    if (!data.name) next.name = 'Enter your name.';
+    if (!/^\S+@\S+\.\S+$/.test(data.email)) next.email = 'Enter a valid email address.';
+    if (data.password.length < 8) next.password = 'Use at least 8 characters.';
+    if (data.password !== confirmation) next.confirm = 'Passwords do not match.';
+    setErrors(next);
+    if (Object.keys(next).length) return setStep(1);
+    if (step === 1) return setStep(2);
+    setPending(true);
     try {
-      await signup({
-        name: form.name.trim(),
-        email: form.email.trim(),
-        password: form.password,
-        clinicName: form.clinicName.trim(),
-        specialty: form.specialty,
-        phone: form.phone.trim(),
-        region: form.region
-      });
-      navigate('/', { replace: true });
-    } catch (err) {
-      setFormError(err instanceof ApiError ? err.message : 'Could not create your account. Please try again.');
+      await signup(data);
+    } catch (error) {
+      setErrors({ form: error.message });
+      setStep(1);
     } finally {
-      setSubmitting(false);
+      setPending(false);
     }
   }
 
-  return (
-    <div className="auth-screen">
-      <div className="auth-card" style={{ maxWidth: 460 }}>
-        <div className="auth-card__brand">
-          <span className="brand__mark" style={{ width: 34, height: 34 }}>
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width="16" height="16">
-              <path d="M11 2v20M2 11h20" style={{ stroke: '#12213A' }} />
-            </svg>
-          </span>
-          <div className="brand__name" style={{ fontSize: '1.15rem' }}>MediMate</div>
+  return <AuthScreen title={step === 1 ? 'Create your account' : 'Your practice'} signup
+    subtitle={step === 1 ? 'Create a profile on this browser. Use a test password.' : 'You can change these details in Settings.'}>
+    {() => <>
+      <form onSubmit={submit} className="stack auth-form" noValidate>
+        <Message danger>{errors.form}</Message>
+        <div className="stack" hidden={step !== 1}>
+          <Field label="Full name" name="name" autoComplete="name" placeholder="Dr. Taylor Lee" icon={UserRound} error={errors.name} />
+          <Field label="Work email" type="email" name="email" icon={Mail} autoComplete="username" placeholder="you@clinic.com" error={errors.email} />
+          <Field label="Password" type="password" name="password" autoComplete="new-password" icon={LockKeyhole} placeholder="At least 8 characters" error={errors.password} />
+          <Field label="Confirm password" type="password" name="confirmation" autoComplete="new-password" icon={LockKeyhole} placeholder="Repeat your password" error={errors.confirm} />
         </div>
-        <h1>Create your workspace</h1>
-        <p className="auth-sub">Tell us about you and your practice — this fills in your profile, so there's nothing to redo later.</p>
-
-        {formError && (
-          <div className="banner banner--danger" role="alert" style={{ marginBottom: 16 }}>
-            <span className="banner__icon" aria-hidden="true">!</span>
-            <p className="banner__text">{formError}</p>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} noValidate>
-          <FieldRow label="Full name" htmlFor="name" error={errors.name}>
-            <input id="name" className="text-input" autoComplete="name" value={form.name} onChange={(e) => set('name', e.target.value)} />
-          </FieldRow>
-
-          <FieldRow label="Work email" htmlFor="email" error={errors.email}>
-            <input id="email" type="email" className="text-input" autoComplete="username" value={form.email} onChange={(e) => set('email', e.target.value)} />
-          </FieldRow>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <FieldRow label="Password" htmlFor="password" error={errors.password}>
-              <input id="password" type="password" className="text-input" autoComplete="new-password" value={form.password} onChange={(e) => set('password', e.target.value)} />
-            </FieldRow>
-            <FieldRow label="Confirm password" htmlFor="confirmPassword" error={errors.confirmPassword}>
-              <input id="confirmPassword" type="password" className="text-input" autoComplete="new-password" value={form.confirmPassword} onChange={(e) => set('confirmPassword', e.target.value)} />
-            </FieldRow>
-          </div>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
-            <FieldRow label="Specialty" htmlFor="specialty">
-              <select id="specialty" className="select-input" value={form.specialty} onChange={(e) => set('specialty', e.target.value)}>
-                {SPECIALTIES.map((s) => <option key={s}>{s}</option>)}
-              </select>
-            </FieldRow>
-            <FieldRow label="Guideline region" htmlFor="region">
-              <select id="region" className="select-input" value={form.region} onChange={(e) => set('region', e.target.value)}>
-                {REGIONS.map((r) => <option key={r}>{r}</option>)}
-              </select>
-            </FieldRow>
-          </div>
-
-          <FieldRow label="Phone (optional)" htmlFor="phone">
-            <input id="phone" type="tel" className="text-input" autoComplete="tel" value={form.phone} onChange={(e) => set('phone', e.target.value)} />
-          </FieldRow>
-
-          <button type="submit" className="btn-primary" style={{ width: '100%', marginTop: 6 }} disabled={submitting}>
-            {submitting && <span className="spinner" aria-hidden="true" />}
-            {submitting ? 'Creating your workspace…' : 'Create account'}
-          </button>
-        </form>
-
-        <p className="auth-footer">Already have an account? <Link to="/login">Sign in</Link></p>
-      </div>
-    </div>
-  );
-}
-
-function FieldRow({ label, htmlFor, error, children }) {
-  return (
-    <div className="auth-field">
-      <label className="field-label" htmlFor={htmlFor}>{label}</label>
-      {children}
-      {error && <p className="field-error" id={`${htmlFor}-error`}>{error}</p>}
-    </div>
-  );
+        <div className="stack" hidden={step !== 2}>
+          <Field label="Clinic name (optional)" name="clinicName" placeholder="Practice name" />
+          <Field label="Specialty" name="specialty">{specialties.map(s => <option key={s}>{s}</option>)}</Field>
+          <Field label="Guideline region" name="region">{regions.map(s => <option key={s}>{s}</option>)}</Field>
+          <Field label="Phone (optional)" type="tel" name="phone" placeholder="Practice phone" />
+        </div>
+        <div className="actions">
+          {step === 2 && <button type="button" className="secondary" onClick={() => setStep(1)} disabled={pending}>Back</button>}
+          <button className="primary grow" disabled={pending}>{pending ? 'Creating…' : step === 1 ? 'Continue' : 'Create account'} <ArrowRight size={18} /></button>
+        </div>
+      </form>
+      <p className="switch-auth">Already have an account? <Link to="/login">Sign in</Link></p>
+    </>}
+  </AuthScreen>;
 }

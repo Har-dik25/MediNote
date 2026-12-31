@@ -1,71 +1,52 @@
-import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useEffect, useCallback } from 'react';
+import { LayoutGrid, UsersRound, NotebookText, Settings2, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import { Avatar, Brand, initials } from './UI.jsx';
 
-const NAV_ITEMS = [
-  { to: '/', label: 'Workspace', end: true },
-  { to: '/patients', label: 'Patients' },
-  { to: '/notes', label: 'Note history' },
-  { to: '/settings', label: 'Settings' }
+const nav = [
+  ['/', 'Workspace', LayoutGrid], ['/patients', 'Patients', UsersRound],
+  ['/notes', 'Note history', NotebookText], ['/settings', 'Settings', Settings2]
 ];
-
-function initials(name) {
-  return name.split(' ').map((p) => p[0]).slice(0, 2).join('').toUpperCase();
-}
 
 export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const { showToast } = useToast();
 
-  async function handleLogout() {
+  const leave = useCallback(async (idle = false) => {
     await logout();
-    showToast('Signed out.');
     navigate('/login', { replace: true });
-  }
+    showToast(idle ? 'Signed out due to inactivity.' : 'Signed out.');
+  }, [logout, navigate, showToast]);
 
-  return (
-    <div className="app-shell">
-      <header className="letterhead">
-        <div className="letterhead__inner">
-          <div className="brand">
-            <span className="brand__mark">
-              <img src="/logo.png" alt="MediMate Logo" className="brand-logo" />
-            </span>
-            <div>
-              <div className="brand__name">MediMate</div>
-              <div className="brand__tag">Clinical documentation copilot</div>
-            </div>
-          </div>
+  useEffect(() => {
+    let timer;
+    const reset = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => leave(true), (user.autoLogoutMinutes || 15) * 60000);
+    };
+    const events = ['pointerdown', 'keydown', 'scroll'];
+    events.forEach(event => window.addEventListener(event, reset));
+    reset();
+    return () => {
+      clearTimeout(timer);
+      events.forEach(event => window.removeEventListener(event, reset));
+    };
+  }, [leave, user.autoLogoutMinutes]);
 
-          <nav className="main-nav" aria-label="Primary">
-            {NAV_ITEMS.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                className={({ isActive }) => 'main-nav__link' + (isActive ? ' active' : '')}
-              >
-                {item.label}
-              </NavLink>
-            ))}
-          </nav>
-
-          <div className="header-actions">
-            {user && (
-              <div className="user-chip">
-                <span className="user-chip__avatar">{initials(user.name)}</span>
-                <span>{user.name}</span>
-              </div>
-            )}
-            <button type="button" className="link-btn" onClick={handleLogout}>Sign out</button>
-          </div>
-        </div>
-      </header>
-
-      <div className="app-wrapper">
-        <Outlet />
+  return <div className="shell">
+    <header className="topbar"><div className="wrap row">
+      <Link to="/" aria-label="MediMate workspace"><Brand /></Link>
+      <nav aria-label="Main navigation">{nav.map(([to, label, Icon]) =>
+        <NavLink key={to} to={to}><Icon size={17} /><span>{label}</span></NavLink>)}</nav>
+      <div className="actions">
+        <Link to="/settings" className="profile" aria-label={initials(user.name) + ' · Edit profile'}><Avatar name={user.name} /></Link>
+        <button className="icon-btn" title={user.demo ? 'Exit demo' : 'Sign out'} aria-label={user.demo ? 'Exit demo' : 'Sign out'} onClick={() => leave()}><LogOut size={19} /></button>
       </div>
-    </div>
-  );
+    </div></header>
+    <main className="wrap page"><Outlet /></main>
+    <footer className="wrap app-foot">{user.demo ? 'Demo workspace · Changes reset on refresh' : 'Local workspace · Records stay in this browser'}<span>Prototype · Fictional data only</span></footer>
+  </div>;
 }

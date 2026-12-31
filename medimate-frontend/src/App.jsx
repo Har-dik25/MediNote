@@ -1,4 +1,4 @@
-import { AnimatePresence, motion } from 'framer-motion';
+import { useEffect } from 'react';
 import { Route, Routes, useLocation } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
@@ -13,53 +13,21 @@ import NoteHistoryPage from './pages/NoteHistoryPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 
-const pageVariants = {
-  initial: { opacity: 0, y: 8 },
-  animate: { opacity: 1, y: 0, transition: { duration: 0.22, ease: [0.22, 1, 0.36, 1] } },
-  exit: { opacity: 0, y: -6, transition: { duration: 0.14, ease: 'easeIn' } }
-};
-
-function AnimatedPage({ children }) {
-  return (
-    <motion.div variants={pageVariants} initial="initial" animate="animate" exit="exit">
-      {children}
-    </motion.div>
-  );
-}
-
-function AnimatedRoutes() {
-  const location = useLocation();
-  return (
-    <AnimatePresence mode="wait">
-      <Routes location={location} key={location.pathname}>
-        <Route path="/login" element={<AnimatedPage><LoginPage /></AnimatedPage>} />
-        <Route path="/signup" element={<AnimatedPage><SignupPage /></AnimatedPage>} />
-        <Route
-          path="/"
-          element={
-            <ProtectedRoute>
-              <Layout />
-            </ProtectedRoute>
-          }
-        >
-          <Route index element={<AnimatedPage><EncounterPage /></AnimatedPage>} />
-          <Route path="patients" element={<AnimatedPage><PatientListPage /></AnimatedPage>} />
-          <Route path="patients/:id" element={<AnimatedPage><PatientProfilePage /></AnimatedPage>} />
-          <Route path="notes" element={<AnimatedPage><NoteHistoryPage /></AnimatedPage>} />
-          <Route path="settings" element={<AnimatedPage><SettingsPage /></AnimatedPage>} />
-        </Route>
-        <Route path="*" element={<AnimatedPage><NotFoundPage /></AnimatedPage>} />
-      </Routes>
-    </AnimatePresence>
-  );
-}
-
 export default function App() {
-  return (
-    <AuthProvider>
-      <ToastProvider>
-        <AnimatedRoutes />
-      </ToastProvider>
-    </AuthProvider>
-  );
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return <AuthProvider><ToastProvider>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/signup" element={<SignupPage />} />
+      <Route path="/" element={<ProtectedRoute><Layout /></ProtectedRoute>}>
+        <Route index element={<EncounterPage />} />
+        <Route path="patients" element={<PatientListPage />} />
+        <Route path="patients/:id" element={<PatientProfilePage />} />
+        <Route path="notes" element={<NoteHistoryPage />} />
+        <Route path="settings" element={<SettingsPage />} />
+      </Route>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
+  </ToastProvider></AuthProvider>;
 }

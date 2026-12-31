@@ -15,8 +15,13 @@ export function AuthProvider({ children }) {
     return () => { cancelled = true; };
   }, []);
 
-  const login = useCallback(async (email, password) => {
-    const res = await api.login(email, password);
+  const startDemo = useCallback(() => {
+    setUser(api.startDemo());
+    setStatus('authenticated');
+  }, []);
+
+  const login = useCallback(async (email, password, remember) => {
+    const res = await api.login(email, password, remember);
     setUser(res.user);
     setStatus('authenticated');
     return res.user;
@@ -42,7 +47,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   return (
-    <AuthContext.Provider value={{ user, status, login, signup, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, status, login, startDemo, signup, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

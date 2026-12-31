@@ -1,291 +1,201 @@
-// Mock adapter — same method signatures as realApi, backed by in-memory data.
-// Enabled via VITE_USE_MOCKS=true. Swap to realApi with zero component
-// changes once the backend is live; only src/api/index.js needs to change.
-//
-// Deliberately starts EMPTY: no seeded doctor account, no seeded patients.
-// A real user signs up (collecting their real profile details), and adds
-// their own patients — nothing is pre-populated, same as a real deployment.
+// Local prototype profiles. Existing installations use the mock* storage keys.
+// This is browser-local storage, not a production authentication service.
 import { ApiError } from './client.js';
 
-const delay = (ms) => new Promise((res) => setTimeout(res, 50)); // minimized for speed
+function read(key, fallback) {
+  const data = localStorage.getItem(key);
+  return data ? JSON.parse(data) : fallback;
+}
 
-function loadFromStorage(key, defaultValue) {
+function write(key, value) {
   try {
-    const stored = localStorage.getItem(key);
-    return stored ? JSON.parse(stored) : defaultValue;
-  } catch (e) {
-    return defaultValue;
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    throw new ApiError(0, 'Browser storage is unavailable or full. Your changes were not saved.');
   }
 }
 
-function saveToStorage(key, value) {
-  try {
-    localStorage.setItem(key, JSON.stringify(value));
-  } catch (e) {}
+const accounts = () => read('mockAccounts', []);
+const uid = () => crypto.randomUUID();
+let current;
+let demo;
+
+async function verifier(password, salt) {
+  const encode = text => new TextEncoder().encode(text);
+  const key = await crypto.subtle.importKey('raw', encode(password), 'PBKDF2', false, ['deriveBits']);
+  const bytes = await crypto.subtle.deriveBits({
+    name: 'PBKDF2', hash: 'SHA-256', salt: encode(salt), iterations: 600000
+  }, key, 256);
+  return btoa(String.fromCharCode(...new Uint8Array(bytes)));
 }
 
-let mockSession = loadFromStorage('mockSession', null);
-let mockAccounts = loadFromStorage('mockAccounts', []);
-let mockPatients = loadFromStorage('mockPatients', []);
-let mockNotes = loadFromStorage('mockNotes', []);
-
-function persistMockState() {
-  saveToStorage('mockSession', mockSession);
-  saveToStorage('mockAccounts', mockAccounts);
-  saveToStorage('mockPatients', mockPatients);
-  saveToStorage('mockNotes', mockNotes);
-}
-function findAccountByEmail(email) {
-  return mockAccounts.find((a) => a.email.toLowerCase() === String(email).toLowerCase());
-}
-
-function publicUser(account) {
-  const { password, ...user } = account;
+function profile(account) {
+  const user = { ...account };
+  delete user.password;
+  delete user.salt;
+  delete user.verifier;
   return user;
 }
 
-function requireSession() {
-  if (!mockSession) throw new ApiError(401, 'Not signed in.');
-  return mockSession;
+function open(account, remember) {
+  const user = profile(account);
+  localStorage.removeItem('mockSession');
+  sessionStorage.removeItem('mediSession');
+  if (remember) write('mockSession', { user });
+  else sessionStorage.setItem('mediSession', user.id);
+  current = user;
+  return { user };
 }
 
-export const mockApi = {
-  // ---------------------------------------------------------------- auth
-  async signup({ name, email, password, clinicName, specialty, phone, region }) {
-    await delay(600);
-    const errors = {};
-    if (!name || !name.trim()) errors.name = true;
-    if (!email || !/^\S+@\S+\.\S+$/.test(email)) errors.email = true;
-    if (!password || password.length < 8) errors.password = true;
-    if (Object.keys(errors).length) throw new ApiError(400, 'Please fill in your name, a valid email, and a password of at least 8 characters.');
-    if (findAccountByEmail(email)) throw new ApiError(409, 'An account with this email already exists. Try signing in instead.');
+function session() {
+  if (!current) throw new ApiError(401, 'Sign in again to continue.');
+  return current;
+}
 
-    const account = {
-      id: 'u_' + Math.random().toString(36).slice(2, 9),
-      name: name.trim(),
-      email: email.trim(),
-      password,
-      clinicName: (clinicName || '').trim(),
-      specialty: specialty || '',
-      phone: (phone || '').trim(),
-      region: region || 'UK (NICE)',
-      role: 'clinician'
-    };
-    mockAccounts.push(account);
-    mockSession = { user: publicUser(account) };
-    persistMockState();
-    return { user: publicUser(account) };
+function records() {
+  const user = session();
+  if (user.demo) return demo;
+  return read('mediRecords:' + user.id, { patients: [], notes: [] });
+}
+
+function save(data) {
+  const user = session();
+  if (user.demo) demo = data;
+  else write('mediRecords:' + user.id, data);
+}
+
+// Prior versions had a single shared list. Only import when ownership is unambiguous.
+function importLegacy(user) {
+  if (localStorage.getItem('mediRecords:' + user.id) || accounts().length !== 1) return;
+  const patients = read('mockPatients', []);
+  const notes = read('mockNotes', []).map(note => ({ ...note, origin: 'legacy' }));
+  write('mediRecords:' + user.id, { patients, notes });
+}
+
+function changeNote(id, change) {
+  const data = records();
+  const index = data.notes.findIndex(n => n.id === id);
+  if (index < 0) throw new ApiError(404, 'Note not found.');
+  const note = { ...data.notes[index], ...change };
+  data.notes[index] = note;
+  save(data);
+  return note;
+}
+
+export const localApi = {
+  async me() {
+    const id = sessionStorage.getItem('mediSession') || read('mockSession', null)?.user?.id;
+    const account = id && accounts().find(a => a.id === id);
+    if (!account) throw new ApiError(401, 'Sign in to continue.');
+    current = profile(account);
+    importLegacy(current);
+    return { user: current };
   },
 
-  async login(email, password) {
-    await delay(500);
-    const account = findAccountByEmail(email);
-    if (!account || account.password !== password) {
-      throw new ApiError(401, 'Incorrect email or password.');
+  async signup({ password, ...fields }) {
+    const salt = uid();
+    const account = { ...fields, salt, verifier: await verifier(password, salt), id: uid(), role: 'clinician' };
+    const list = accounts();
+    if (list.some(a => a.email.toLowerCase() === account.email.toLowerCase())) {
+      throw new ApiError(409, 'An account with this email already exists. Try signing in.');
     }
-    mockSession = { user: publicUser(account) };
-    persistMockState();
-    return { user: publicUser(account) };
+    write('mockAccounts', [...list, account]);
+    write('mediRecords:' + account.id, { patients: [], notes: [] });
+    return open(account, false);
+  },
+
+  async login(email, password, remember) {
+    const list = accounts();
+    const account = list.find(a => a.email.toLowerCase() === email.toLowerCase());
+    const valid = account && (account.salt
+      ? await verifier(password, account.salt) === account.verifier
+      : account.password === password);
+    if (!valid) throw new ApiError(401, 'Email or password is incorrect for this browser.');
+    if (!account.salt) {
+      account.salt = uid();
+      account.verifier = await verifier(password, account.salt);
+      delete account.password;
+      write('mockAccounts', list);
+    }
+    importLegacy(account);
+    return open(account, remember);
+  },
+
+  startDemo() {
+    current = { id: 'demo', name: 'Dr. Maya Chen', email: 'maya@example.test', demo: true,
+      specialty: 'General practice', clinicName: 'Valley Practice', region: 'UK (NICE)' };
+    const patients = ['Avery Parker', 'Alex Morgan', 'Jamie Ellis', 'Sam Rivera'].map((name, i) => ({
+      id: 'demo-' + i, name, mrn: 'MRN-104' + i, dob: ['1990-03-18', '1987-07-04', '1995-10-06', '1976-08-12'][i]
+    }));
+    const cases = [
+      ['Annual check-in', 'Reports no changes since the last appointment.', 'Return for the scheduled annual visit.'],
+      ['Sleep diary review', 'Brought a two-week sleep diary to the visit.', 'Continue the diary until the next visit.'],
+      ['Follow-up visit', 'Reports returning to the usual daily routine.', 'Arrange the requested follow-up appointment.'],
+      ['Routine visit', 'Would like a copy of the previous visit summary.', 'Provide a copy of the visit summary.']
+    ];
+    const notes = patients.map((p, i) => {
+      const [assessment, subjective, plan] = cases[i];
+      const createdAt = new Date(Date.now() - [0, 1, 27, 52][i] * 3600000).toISOString();
+      p.lastVisit = createdAt;
+      return { id: uid(), patientId: p.id, patientName: p.name, createdAt, origin: 'example',
+        status: i % 2 ? 'approved' : 'draft', soap: { subjective, objective: 'No measurements recorded.', assessment, plan } };
+    });
+    demo = { patients, notes };
+    return current;
   },
 
   async logout() {
-    await delay(200);
-    mockSession = null;
-    persistMockState();
-    return {};
-  },
-
-  async me() {
-    await delay(150);
-    requireSession();
-    return { user: mockSession.user };
+    const wasDemo = current?.demo;
+    demo = null;
+    current = null;
+    if (!wasDemo) {
+      localStorage.removeItem('mockSession');
+      sessionStorage.removeItem('mediSession');
+    }
   },
 
   async updateProfile(fields) {
-    await delay(400);
-    requireSession();
-    const account = mockAccounts.find((a) => a.id === mockSession.user.id);
-    if (!account) throw new ApiError(404, 'Account not found.');
-    Object.assign(account, fields);
-    mockSession.user = publicUser(account);
-    persistMockState();
-    return { user: mockSession.user };
-  },
-
-  // ------------------------------------------------------------ patients
-  async listPatients({ query = '', page = '1' } = {}) {
-    await delay(350);
-    requireSession();
-    const q = String(query).toLowerCase();
-    const filtered = mockPatients.filter((p) => p.name.toLowerCase().includes(q) || p.mrn.toLowerCase().includes(q));
-    return { items: filtered, total: filtered.length, page: Number(page), pageSize: 20 };
-  },
-
-  async createPatient({ name, mrn, dob, phone }) {
-    await delay(450);
-    requireSession();
-    if (!name || !name.trim()) throw new ApiError(400, 'Patient name is required.');
-    if (!mrn || !mrn.trim()) throw new ApiError(400, 'MRN is required.');
-    if (mockPatients.some((p) => p.mrn.toLowerCase() === mrn.trim().toLowerCase())) {
-      throw new ApiError(409, 'A patient with this MRN already exists.');
+    const user = { ...session(), ...fields };
+    if (!user.demo) {
+      const list = accounts().map(a => a.id === user.id ? { ...a, ...fields } : a);
+      write('mockAccounts', list);
     }
-    const patient = {
-      id: 'p_' + Math.random().toString(36).slice(2, 9),
-      name: name.trim(),
-      mrn: mrn.trim(),
-      dob: dob || '',
-      phone: phone || '',
-      lastVisit: null
-    };
-    mockPatients.unshift(patient);
-    persistMockState();
-    return { patient };
+    current = user;
+    return { user };
   },
 
-  async getPatient(id) {
-    await delay(200);
-    requireSession();
-    const patient = mockPatients.find((p) => p.id === id);
-    if (!patient) throw new ApiError(404, 'Patient not found.');
-    return { patient };
+  listPatients() { return records().patients; },
+  createPatient(fields) {
+    const data = records();
+    const mrn = fields.mrn.trim() || 'MRN-' + uid().slice(0, 8).toUpperCase();
+    if (data.patients.some(p => p.mrn.toLowerCase() === mrn.toLowerCase())) {
+      throw new ApiError(409, 'This record number is in use. Choose another or select the existing patient.');
+    }
+    const patient = { ...fields, id: uid(), mrn, name: fields.name.trim(), lastVisit: null };
+    data.patients.unshift(patient);
+    save(data);
+    return patient;
   },
 
-  // ---------------------------------------------------------------- notes
-  async listNotes({ query = '', status = '', page = '1', patientId } = {}) {
-    await delay(350);
-    requireSession();
-    const q = String(query).toLowerCase();
-    const filtered = mockNotes
-      .filter((n) => (!status || n.status === status) && (!q || n.patientName.toLowerCase().includes(q)) && (!patientId || n.patientId === patientId))
-      .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-    return { items: filtered, total: filtered.length, page: Number(page), pageSize: 20 };
+  listNotes() { return records().notes; },
+  addNote(patientId, result) {
+    const data = records();
+    const patient = data.patients.find(p => p.id === patientId);
+    if (!patient) throw new ApiError(404, 'Select a patient first.');
+    const createdAt = new Date().toISOString();
+    const note = { ...result, id: uid(), patientId, patientName: patient.name, createdAt, status: 'draft' };
+    data.notes.unshift(note);
+    patient.lastVisit = createdAt;
+    save(data);
+    return note;
   },
-
-  async transcribeAudio(_file) {
-    await delay(1200);
-    requireSession();
-    return { transcript: 'Patient presents with persistent cough for three weeks, mild fever, no shortness of breath.' };
-  },
-
-  async generateNote(transcript, patientId) {
-    await delay(1600);
-    requireSession();
-    const patient = patientId ? mockPatients.find((p) => p.id === patientId) : null;
-    const lower = (transcript || '').toLowerCase();
-    const safetyFlag = lower.includes('chest pain') || lower.includes('cannot breathe') || lower.includes('unresponsive');
-
-    const soap = {
-      subjective: 'Patient reports persistent cough for three weeks with intermittent low-grade fever. Denies shortness of breath, chest pain, or hemoptysis.',
-      objective: 'Temp 37.8C, HR 84, RR 16, SpO2 98% on room air. Mild bilateral crackles at bases, no wheeze.',
-      assessment: 'Findings consistent with a resolving lower respiratory tract infection. Atypical pneumonia remains on the differential given symptom duration.',
-      plan: 'Order chest X-ray and CRP. Start a five-day course of amoxicillin if bacterial etiology is suspected. Return if fever persists beyond 48 hours.'
-    };
-    const icd10 = [
-      { code: 'J20.9', description: 'Acute bronchitis, unspecified' },
-      { code: 'R05', description: 'Cough' },
-      { code: 'J18.9', description: 'Pneumonia, unspecified organism' }
-    ];
-    const tests = [
-      { code: 'CXR', description: 'Chest X-ray, PA view' },
-      { code: 'CRP', description: 'C-reactive protein panel' },
-      { code: 'CBC', description: 'Full blood count' }
-    ];
-
-    const note = {
-      id: 'n_' + Math.random().toString(36).slice(2, 9),
-      patientId: patient ? patient.id : null,
-      patientName: patient ? patient.name : 'Unlinked encounter',
-      createdAt: new Date().toISOString(),
-      status: 'draft',
-      soap, icd10, tests
-    };
-    mockNotes.unshift(note);
-    if (patient) patient.lastVisit = note.createdAt.slice(0, 10);
-    persistMockState();
-
-    return { 
-      noteId: note.id, 
-      soap, 
-      icd10, 
-      tests, 
-      safetyFlag, 
-      safetyReason: safetyFlag ? 'Transcript mentions symptoms that may indicate a time-critical condition. Confirm escalation before finalizing this note.' : null,
-      extractedEntities: {
-        drugs: ['Amoxicillin', 'Ibuprofen'],
-        condition: 'Lower respiratory tract infection'
-      }
-    };
-  },
-
-  async saveNote(noteId, soap) {
-    await delay(500);
-    requireSession();
-    const note = mockNotes.find((n) => n.id === noteId);
-    if (!note) throw new ApiError(404, 'Note not found.');
-    note.soap = soap;
-    persistMockState();
-    return { ok: true };
-  },
-
-  async deleteNote(id) {
-    await delay(300);
-    requireSession();
-    const index = mockNotes.findIndex((n) => n.id === id);
-    if (index === -1) throw new ApiError(404, 'Note not found.');
-    mockNotes.splice(index, 1);
-    persistMockState();
-    return { success: true };
-  },
-
-  async deleteNotesForPatient(patientId) {
-    await delay(300);
-    requireSession();
-    // Keep notes that DO NOT match the patientId
-    mockNotes = mockNotes.filter((n) => n.patientId !== patientId);
-    persistMockState();
-    return { success: true };
-  },
-
-  async approveNote(noteId) {
-    await delay(500);
-    requireSession();
-    const note = mockNotes.find((n) => n.id === noteId);
-    if (!note) throw new ApiError(404, 'Note not found.');
-    note.status = 'approved';
-    persistMockState();
-    return { ok: true, approvedAt: new Date().toISOString() };
-  },
-
-  // --------------------------------------------------------- clinical tools
-  async checkDrugInteraction(drugA, drugB) {
-    await delay(500);
-    requireSession();
-    const known = /warfarin/i.test(drugA + drugB) && /aspirin/i.test(drugA + drugB);
-    if (known) return { severity: 'caution', message: `${drugA} with ${drugB} may increase bleeding risk. Monitor INR closely and confirm with a pharmacist before prescribing together.` };
-    return { severity: 'none', message: `No major interaction on record between ${drugA} and ${drugB}. Always confirm with an up-to-date formulary before prescribing.` };
-  },
-
-  async searchGuideline(query) {
-    await delay(500);
-    requireSession();
-    return { summary: `NICE guidance recommends first-line, evidence-based management for ${query}, with lifestyle intervention offered in parallel from diagnosis.`, source: 'NICE (mock)' };
-  },
-
-  async lookupDrug(query) {
-    await delay(500);
-    requireSession();
-    return { summary: `${query} — common dosing and contraindications would be pulled from OpenFDA/formulary data here.`, drugClass: 'Reference (mock)' };
-  },
-
-  // ------------------------------------------------------------- settings
-  async getSettings() {
-    await delay(300);
-    requireSession();
-    return { settings: { emailNotifications: true, safetyAlerts: true, autoLogoutMinutes: 15 } };
-  },
-  async updateSettings(settings) {
-    await delay(400);
-    requireSession();
-    return { settings };
+  saveNote(id, soap) { return changeNote(id, { soap, status: 'draft' }); },
+  approveNote(id) { return changeNote(id, { status: 'approved' }); },
+  deleteNotes(patientId, id) {
+    const data = records();
+    data.notes = data.notes.filter(n => n.patientId !== patientId || (id && n.id !== id));
+    const patient = data.patients.find(p => p.id === patientId);
+    if (patient) patient.lastVisit = data.notes.find(n => n.patientId === patientId)?.createdAt || null;
+    save(data);
   }
 };
