@@ -9,7 +9,7 @@ import logging
 import hashlib
 import time
 import functools
-from datetime import datetime
+from datetime import datetime, timezone
 
 
 def setup_logger(name: str, level: int = logging.INFO) -> logging.Logger:
@@ -56,7 +56,7 @@ def log_request(logger: logging.Logger, action: str, input_text: str, **kwargs):
     extras = " | ".join(f"{k}={v}" for k, v in kwargs.items()) if kwargs else ""
     logger.info(
         f"ACTION={action} | input_hash={hash_input(input_text)} | "
-        f"timestamp={datetime.utcnow().isoformat()}Z"
+        f"timestamp={datetime.now(timezone.utc).isoformat()}"
         + (f" | {extras}" if extras else "")
     )
 

@@ -1,69 +1,35 @@
 <div align="center">
-  <img src="docs/logo.png" alt="MediMate Logo" width="120">
-  <h1>MediMate: Your AI Medical Copilot</h1>
-  <p>
-    <strong>A zero-cost, real-time clinical assistant that transforms doctor-patient conversations into evidence-based SOAP notes using RAG and local vector search.</strong>
-  </p>
-  
-  <p>
-    <a href="https://react.dev"><img src="https://img.shields.io/badge/React-18-blue.svg?logo=react&logoColor=white" alt="React"></a>
-    <a href="https://fastapi.tiangolo.com"><img src="https://img.shields.io/badge/FastAPI-0.111-009688.svg?logo=fastapi&logoColor=white" alt="FastAPI"></a>
-    <a href="https://groq.com"><img src="https://img.shields.io/badge/Groq-Llama_3-f5533d.svg?logo=meta&logoColor=white" alt="Groq"></a>
-    <a href="https://huggingface.co"><img src="https://img.shields.io/badge/HuggingFace-Whisper-yellow.svg?logo=huggingface&logoColor=black" alt="Whisper"></a>
-    <a href="https://www.trychroma.com/"><img src="https://img.shields.io/badge/Vector_DB-Chroma-4479A1.svg?logo=chroma&logoColor=white" alt="ChromaDB"></a>
-  </p>
+  <img src="medimate-frontend/public/mark.svg" alt="MediMate" width="72">
+  <h1>MediMate</h1>
+  <p>A clinical documentation prototype for fictional encounters</p>
+  <a href="https://medi-note-rho.vercel.app/">Open MediMate</a> ·
+  <a href="https://medi-note-rho.vercel.app/api/health">Check API health</a>
 </div>
 
----
+## Try the workspace
 
-## 📖 Overview
+Choose **Explore demo** and then **Try sample**. Review the transcript, generate a SOAP note, edit the four sections and approve the draft. The demo opens with fictional records and resets when you refresh or leave it. The app also supports typed notes, microphone recordings and audio uploads.
 
-Medical professionals spend over 2 hours a day on documentation, leading to burnout and reduced patient face-time. **MediMate** is an open-source, zero-cost AI copilot designed to eliminate this administrative burden. It listens to doctor-patient interactions and automatically synthesizes structured **SOAP notes**, suggests appropriate **ICD-10 codes**, recommends diagnostic tests, and flags potential drug interactions. 
+**Use fictional information only.** The prototype stores profiles and saved patient records in the browser. It does not provide clinical-grade access controls, backups or synchronization. On the hosted site, audio submitted for transcription goes to the API server. Text submitted for generation goes to the API and Groq. Drug report queries use OpenFDA. All AI drafts require clinician review.
 
-Crucially, MediMate relies on **Retrieval-Augmented Generation (RAG)** referencing authoritative global clinical guidelines, ensuring all outputs are evidence-based.
+## How the deployment fits together
 
-## ✨ Features
+| Component | Hosted service | Purpose |
+| --- | --- | --- |
+| React and Vite | Vercel | Serves the workspace and forwards /api requests to the backend |
+| FastAPI | Render | Runs the Python API and Whisper transcription on the server |
+| Reference search | SQLite FTS5 on Render | Searches the bundled regional guideline excerpts, drug documents and ICD-10 entries |
+| Draft generation | Groq | Uses the model selected by GROQ_MODEL on the backend |
 
-- 🎙️ **Real-time Transcription:** Powered by local HuggingFace Whisper models for privacy-preserving, accurate medical transcription.
-- 📝 **Automated SOAP Notes:** Generates structured Subjective, Objective, Assessment, and Plan notes instantly using Llama 3 via Groq.
-- 🌍 **Global Evidence-Based RAG:** Grounds recommendations using multi-region guidelines covering the **UK (NICE)**, **North America (CDC/USPSTF)**, **Europe (EMA)**, and **Global (WHO)**. You can configure your region in Settings.
-- 🩺 **Patient Tracking & History:** Enforces patient linking to notes. Manage patient profiles, review historical encounters, and securely delete records.
-- ⚕️ **Comprehensive Specialties:** Supports 25+ medical and surgical specialties to personalize note generation.
-- ⚠️ **Safety & Interaction Checks:** Automatically cross-references prescribed medications against known OpenFDA drug interactions.
-
----
-
-## 🏗️ Architecture
-
-MediMate is designed to prioritize **data privacy, minimal latency, and zero infrastructure costs**. The architecture centers around a "local-first" hybrid approach:
-
-1. **Frontend (React + Vite)**: A responsive, modern UI for managing patients, uploading/recording audio, and reviewing SOAP notes.
-2. **Backend API (FastAPI)**: A high-performance Python backend managing API requests, data pipelines, and orchestration.
-3. **Whisper Engine**: Transcribing patient audio in the cloud poses HIPAA/GDPR risks. By running HuggingFace's Whisper model locally (via CPU), we guarantee that raw audio never leaves the clinic's network.
-4. **RAG Orchestrator (LangChain)**: Receives the raw transcript, extracts keywords, and queries the local vector database.
-5. **ChromaDB**: A local-only vector store storing multi-regional clinical guidelines and drug interaction data.
-
-## 🛠️ Technology Stack
-
-| Component | Choice | Why |
-| :--- | :--- | :--- |
-| **Frontend Interface** | [React](https://react.dev) + [Vite](https://vitejs.dev/) | Snappy, component-based modern UI |
-| **Backend Framework** | [FastAPI](https://fastapi.tiangolo.com) | Extremely fast Python API layer |
-| **Audio Processing** | [Whisper](https://huggingface.co/) (Local) | Privacy-preserving, accurate, runs without GPU |
-| **Large Language Model** | Llama 3 via [Groq](https://groq.com/) | Lightning-fast inference (800+ tokens/sec), cost-effective |
-| **Orchestration** | [LangChain](https://www.langchain.com/) | Standardized interfaces for chaining LLM calls and retrievers |
-| **Vector Database** | [ChromaDB](https://www.trychroma.com/) | Persistent local storage, no external dependency required |
-| **Embeddings** | `all-MiniLM-L6-v2` | Fast, lightweight dense embedding model running locally |
-
----
+Both deployments use this repository. The Vercel project root is `medimate-frontend`. The Render service root is `backend`. The Docker image builds the search index and packages a small Whisper model before accepting requests. The local Python workflow below can use ChromaDB and sentence-transformers for vector search. See the [frontend guide](medimate-frontend/README.md) for storage, testing and routing details.
 
 ## 🚀 Quickstart Guide
 
 ### Prerequisites
 - Python 3.10+
-- Node.js 18+
+- Node.js 22+
 - At least 2GB of free disk space
-- A free API key from [Groq](https://console.groq.com)
+- An API key from [Groq](https://console.groq.com)
 
 ### Installation
 
@@ -92,7 +58,8 @@ MediMate is designed to prioritize **data privacy, minimal latency, and zero inf
 3. **Frontend Setup:**
    ```bash
    cd ../medimate-frontend
-   npm install
+   npm ci
+   cp .env.example .env.local
    ```
 
 ### Running the Application
@@ -126,11 +93,6 @@ python -m pytest tests/ -v
 ```
 
 ---
-
-## 🆕 Recent Updates
-
-- **SOAP Generation Fix:** Resolved a critical bug where the "Generate SOAP note" button would fail silently on new encounters. The Patient Selection Modal was correctly re-scoped, ensuring seamless encounter-to-patient linking and reliable note generation.
-- **Multi-Region RAG Capabilities:** Expanded the knowledge base to support a comprehensive multi-region RAG architecture. MediMate now actively queries and filters clinical guidelines from the **CDC (North America)**, **NICE (UK)**, **EMA (Europe)**, and **WHO (Global)**, allowing clinicians to generate region-specific evidence-based notes.
 
 ## 📂 Project Structure
 
@@ -171,5 +133,5 @@ Distributed under the MIT License. See `LICENSE` for more information.
 
 ---
 <div align="center">
-  <i>Built with ❤️ to give doctors their time back.</i>
+  <i>Built to give doctors their time back.</i>
 </div>

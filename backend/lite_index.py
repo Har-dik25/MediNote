@@ -4,6 +4,7 @@ import os
 import re
 import sqlite3
 from contextlib import closing
+from pathlib import Path
 
 from data_processor import process_all_data
 
@@ -29,12 +30,17 @@ def build():
                     title.replace('_', ' '), doc['text'], category, meta.get('region'), json.dumps(meta)))
 
 
+def _reader():
+    uri = Path(INDEX).resolve().as_uri()
+    return closing(sqlite3.connect(f"{uri}?mode=ro", uri=True))
+
+
 def search(category, query, top_k, region=None):
     words = [w for w in re.findall(r'[a-z0-9]{3,}', query.lower()) if w not in STOP_WORDS]
     if not words:
         return []
     match = ' OR '.join(f'"{w}"' for w in list(dict.fromkeys(words))[:32])
-    with closing(sqlite3.connect(f"file:{INDEX}?mode=ro", uri=True)) as db:
+    with _reader() as db:
         rows = db.execute("""SELECT body, metadata, bm25(docs, 5, 1) AS score FROM docs
             WHERE docs MATCH ? AND category = ? AND (? IS NULL OR region = ?)
             ORDER BY score LIMIT ?""",
@@ -45,7 +51,7 @@ def search(category, query, top_k, region=None):
 
 
 def stats():
-    with closing(sqlite3.connect(f"file:{INDEX}?mode=ro", uri=True)) as db:
+    with _reader() as db:
         return dict(db.execute("SELECT category, count(*) FROM docs GROUP BY category"))
 
 

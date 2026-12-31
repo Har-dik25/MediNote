@@ -201,8 +201,7 @@ dialog.large { width: min(94%,720px); }
 @media print {
   body:has(dialog[open]), dialog[open] { position: static; overflow: visible; height: auto; max-height: none; width: 100%; max-width: none; box-shadow: none; }
   dialog::backdrop { background: white; }
-  body:has(dialog[open]) .shell * { visibility: hidden; }
-  body:has(dialog[open]) .shell dialog[open], body:has(dialog[open]) .shell dialog[open] * { visibility: visible; }
+  body:has(dialog[open]) #root { display: none; }
   .topbar, .app-foot, .note-actions, .dialog-title button, .references { display: none; }
   .soap section { break-inside: avoid; }
 }

@@ -1,5 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { CircleAlert, Eye, EyeOff, Search, X } from 'lucide-react';
+import { createPortal } from 'react-dom';
+import { Eye, EyeOff, Search, X } from 'lucide-react';
+export { default as Message } from './Banner.jsx';
 
 export function Brand() {
   return <span className="brand"><img src="/mark.svg" alt="" />MediMate</span>;
@@ -40,12 +42,6 @@ export function SearchBox({ label, value, onChange }) {
   </div>;
 }
 
-export function Message({ children, danger = false }) {
-  return children ? <div className={'message' + (danger ? ' danger' : '')} role={danger ? 'alert' : 'status'}>
-    <CircleAlert size={17} /><div>{children}</div>
-  </div> : null;
-}
-
 export function Dialog({ title, children, onClose, large = false }) {
   const ref = useRef(null);
   const id = useId();
@@ -54,7 +50,7 @@ export function Dialog({ title, children, onClose, large = false }) {
     dialog.showModal();
     return () => dialog.close();
   }, []);
-  return <dialog ref={ref} aria-labelledby={id} className={large ? 'large' : ''}
+  return createPortal(<dialog ref={ref} aria-labelledby={id} className={large ? 'large' : ''}
     onCancel={event => { event.preventDefault(); onClose(); }}
     onClick={event => { if (event.target === ref.current) onClose(); }}>
     <div className="dialog-body">
@@ -63,7 +59,7 @@ export function Dialog({ title, children, onClose, large = false }) {
       </div>
       {children}
     </div>
-  </dialog>;
+  </dialog>, document.body);
 }
 
 export function Empty({ icon: Icon, title, children }) {
