@@ -4,6 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#ffffff" />
+  <script>
+    // Apply the saved appearance before the first paint.
+    try {
+      if (localStorage.getItem('mediTheme') === 'dark') {
+        document.documentElement.dataset.theme = 'dark';
+        document.querySelector('meta[name="theme-color"]').content = '#0c1224';
+      }
+    } catch {}
+  </script>
   <title>MediMate — Clinical workspace</title>
   <meta name="description" content="Record a fictional visit, prepare a SOAP draft and review notes in the MediMate clinical documentation prototype." />
   <link rel="icon" type="image/svg+xml" href="/mark.svg" />

@@ -3,7 +3,7 @@ import { useEffect, useCallback } from 'react';
 import { LayoutGrid, UsersRound, NotebookText, Settings2, LogOut } from 'lucide-react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-import { Avatar, Brand, initials } from './UI.jsx';
+import { Avatar, Brand, initials, ThemeSwitch } from './UI.jsx';
 
 const nav = [
   ['/', 'Workspace', LayoutGrid], ['/patients', 'Patients', UsersRound],
@@ -38,10 +38,13 @@ export default function Layout() {
 
   return <div className="shell">
     <header className="topbar"><div className="wrap row">
-      <Link to="/" aria-label="MediMate workspace"><Brand /></Link>
+      <div className="actions"><Link to="/" aria-label="MediMate workspace"><Brand /></Link>
+        {user.demo && <span className="demo-label">Demo</span>}
+      </div>
       <nav aria-label="Main navigation">{nav.map(([to, label, Icon]) =>
         <NavLink key={to} to={to}><Icon size={17} /><span>{label}</span></NavLink>)}</nav>
-      <div className="actions">
+      <div className="actions account-actions">
+        <ThemeSwitch />
         <Link to="/settings" className="profile" aria-label={initials(user.name) + ' · Edit profile'}><Avatar name={user.name} /></Link>
         <button className="icon-btn" title={user.demo ? 'Exit demo' : 'Sign out'} aria-label={user.demo ? 'Exit demo' : 'Sign out'} onClick={() => leave()}><LogOut size={19} /></button>
       </div>

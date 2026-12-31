@@ -1,10 +1,27 @@
 import { useEffect, useId, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Eye, EyeOff, Search, X } from 'lucide-react';
+import { Eye, EyeOff, Moon, Search, Sun, X } from 'lucide-react';
 export { default as Message } from './Banner.jsx';
 
 export function Brand() {
   return <span className="brand"><img src="/mark.svg" alt="" />MediMate</span>;
+}
+
+export function ThemeSwitch() {
+  const [dark, setDark] = useState(() => document.documentElement.dataset.theme === 'dark');
+
+  function toggleTheme() {
+    const theme = dark ? 'light' : 'dark';
+    document.documentElement.dataset.theme = theme;
+    document.querySelector('meta[name="theme-color"]').content = dark ? '#ffffff' : '#0c1224';
+    setDark(!dark);
+    try { localStorage.setItem('mediTheme', theme); } catch { /* Session-only preference. */ }
+  }
+
+  return <button type="button" className="theme-switch" role="switch" aria-checked={dark}
+    aria-label="Dark mode" title={dark ? 'Switch to light mode' : 'Switch to dark mode'} onClick={toggleTheme}>
+    <Sun size={17} /><Moon size={16} />
+  </button>;
 }
 
 export function initials(name) {

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
 import { Info } from 'lucide-react';
-import { Brand, Dialog } from './UI.jsx';
+import { Brand, Dialog, ThemeSwitch } from './UI.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 
 export default function AuthScreen({ title, subtitle, children, signup = false }) {
@@ -12,13 +12,14 @@ export default function AuthScreen({ title, subtitle, children, signup = false }
 
   return <main className="auth">
     <aside className="scene">
-      <img className="landscape" src="/valley.webp" alt="" fetchpriority="high" />
+      <img className="landscape" src="/blue-hour.webp" alt="" fetchpriority="high" />
       <Brand />
       <div className="scene-copy">
         <p>Less paperwork.<br /><em>More patient time.</em></p>
         <span>Turn conversations into structured clinical notes with your AI copilot.</span>
       </div>
     </aside>
+    <ThemeSwitch />
     <section className={'auth-side' + (signup ? ' signup' : '')}>
       <div className="auth-content">
         <h1>{title}</h1>

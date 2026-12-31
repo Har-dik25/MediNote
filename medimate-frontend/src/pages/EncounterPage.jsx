@@ -90,10 +90,16 @@ export default function EncounterPage() {
   const greeting = now.getHours() < 12 ? 'Good morning' : now.getHours() < 18 ? 'Good afternoon' : 'Good evening';
   const locked = recording || !!busy;
   return <>
-    <div className="page-title row">
-      <div><h1>{greeting}, {user.name.split(' ').length > 1 && /^Dr\.? /i.test(user.name) ? 'Dr. ' + user.name.split(' ').at(-1) : user.name.split(' ')[0]}</h1>
-      <p className="subtitle">{user.demo ? 'Demo workspace · Changes reset on refresh' : 'Local workspace · Use fictional data only'}</p></div>
-      <div className="date"><CalendarDays size={17} />{now.toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' })}</div>
+    <div className="overview">
+      <div>
+        <div className="date"><CalendarDays size={16} />{now.toLocaleDateString(undefined, { weekday:'long', month:'long', day:'numeric' })}</div>
+        <h1>{greeting}, {user.name.split(' ').length > 1 && /^Dr\.? /i.test(user.name) ? 'Dr. ' + user.name.split(' ').at(-1) : user.name.split(' ')[0]}</h1>
+      </div>
+      <div className="summary">
+        <div><strong>{today.size}</strong><span>Patients today</span></div>
+        <div><strong>{notes.filter(n => n.status === 'draft').length}</strong><span>Open drafts</span></div>
+        <div><strong>{notes.length}</strong><span>Total notes</span></div>
+      </div>
     </div>
 
     <div className="columns">
@@ -139,11 +145,6 @@ export default function EncounterPage() {
         </div>
       </section>
       <aside className="stack">
-        <div className="summary">
-          <div><strong>{today.size}</strong><span>Patients today</span></div>
-          <div><strong>{notes.filter(n => n.status === 'draft').length}</strong><span>Open drafts</span></div>
-          <div><strong>{notes.length}</strong><span>Total notes</span></div>
-        </div>
         <section className="card padded recent">
           <div className="row panel-title"><h2>Recent notes</h2>
             <Link className="link" to="/notes">View all <ArrowRight size={15} /></Link></div>
