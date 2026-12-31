@@ -10,7 +10,7 @@ _inference = Lock()
 def _model():
     if os.getenv("MEDIMATE_INDEX"):
         from faster_whisper import WhisperModel
-        return WhisperModel("/app/whisper-tiny", device="cpu", compute_type="int8", cpu_threads=2)
+        return WhisperModel(os.getenv("MEDIMATE_WHISPER", "/app/whisper-tiny"), device="cpu", compute_type="int8", cpu_threads=2)
     from transformers import pipeline
     return pipeline("automatic-speech-recognition", model="openai/whisper-tiny")
 
@@ -39,6 +39,9 @@ def _samples(path):
 def process_audio(audio_path: str) -> str:
     with _inference:
         if os.getenv("MEDIMATE_INDEX"):
-            segments, _ = _model().transcribe(_samples(audio_path), beam_size=1)
+            segments, _ = _model().transcribe(
+                _samples(audio_path), beam_size=3, temperature=0, vad_filter=True,
+                condition_on_previous_text=False,
+            )
             return " ".join(s.text.strip() for s in segments).strip()
         return _model()(audio_path).get("text", "").strip()

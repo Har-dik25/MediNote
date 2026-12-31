@@ -4,8 +4,9 @@ python-multipart
 transformers
 torch
 torchaudio
-langchain
-langchain-groq
+onnxruntime
+tokenizers
+numpy
 python-dotenv
 requests
 pydantic

@@ -25,7 +25,12 @@ export const api = {
     const data = await apiFetch('/generate-soap/text', { transcript, region }, signal);
     const raw = data.soap?.soap_note;
     if (!raw || /mocked response|^Error generating/i.test(raw)) throw new ApiError(503, 'AI generation is unavailable.');
-    return { origin: 'ai', soap: parseSoap(raw), tests: data.tests || [], icd10: data.icd10 || [],
+    const structured = data.soap.sections;
+    if (structured && !sections.every(k => typeof structured[k] === 'string' && structured[k].trim())) {
+      throw new ApiError(502, 'Incomplete draft. Please review the transcript and try again.');
+    }
+    return { origin: 'ai', soap: structured || parseSoap(raw), extractive: data.soap.mode === 'extractive',
+      tests: data.soap.mode === 'extractive' ? data.tests || [] : [],
       entities: data.extracted_entities, warning: data.soap.safety?.is_emergency
         ? data.soap.safety.warning || 'Review the safety flag on this encounter.' : '' };
   },
@@ -37,6 +42,11 @@ export const api = {
     return transcript;
   },
   async tool(mode, first, second, region) {
+    if (mode === 'codes') {
+      const data = await apiFetch('/tools/icd10', { query: first, top_k: 8 });
+      return data.suggestions?.map(item => item.code + '  ' + item.description).join('\n\n')
+        || 'No matching codes. Try the code or a shorter description.';
+    }
     if (mode === 'interaction') {
       const data = await apiFetch('/tools/drug-interaction', { drug1: first, drug2: second });
       return data.interaction || 'No reports returned. This does not establish safety.';

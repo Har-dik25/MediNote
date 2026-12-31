@@ -189,7 +189,7 @@ export const localApi = {
     save(data);
     return note;
   },
-  saveNote(id, soap) { return changeNote(id, { soap, status: 'draft' }); },
+  saveNote(id, soap) { return changeNote(id, { soap, status: 'draft', tests: [], icd10: [], entities: undefined }); },
   approveNote(id) { return changeNote(id, { status: 'approved' }); },
   deleteNotes(patientId, id) {
     const data = records();

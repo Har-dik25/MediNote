@@ -58,6 +58,8 @@ COLLECTION_NICE = COLLECTION_GUIDELINES
 REGION_MAP = {
     "UK (NICE)":     "UK",
     "US (USPSTF)":   "North America",
+    "US": "North America", "US (CDC / USPSTF)": "North America",
+    "EU": "Europe", "WHO": "Global",
     "EU (EMA)":      "Europe",
     "WHO (Global)":  "Global",
     "Global":        None,   # No filter — search all regions

@@ -155,7 +155,10 @@ dialog.large { width: min(94%,720px); }
 .note-actions .destructive { margin-right: auto; }
 .soap section + section { margin-top: 18px; }
 .soap h3 { color: var(--accent); font: 650 13px Inter,sans-serif; text-transform: capitalize; letter-spacing: 0; margin-bottom: 6px; }
-.soap p, .tool-output { white-space: pre-wrap; line-height: 1.7; overflow-wrap: anywhere; }
+.source-review { background: var(--soft); border-radius: 12px; padding: 14px 16px; }
+.source-review summary { color: var(--accent); font-size: 14px; font-weight: 650; cursor: pointer; }
+.source-review p { margin-top: 10px; max-height: 14rem; overflow: auto; }
+.source-review p, .soap p, .tool-output { white-space: pre-wrap; line-height: 1.7; overflow-wrap: anywhere; }
 .references p { margin-top: 9px; font-size: 13px; }
 .tool-output { font-size: 13px; background: var(--soft); padding: 16px; border-radius: 10px; max-height: 42svh; overflow-y: auto; }
 
@@ -276,6 +279,6 @@ dialog.large { width: min(94%,720px); }
   dialog::backdrop { background: white; }
   body:has(dialog[open]) #root { display: none; }
   body { background: white; }
-  .topbar, .app-foot, .note-actions, .dialog-title button, .references { display: none; }
+  .source-review, .topbar, .app-foot, .note-actions, .dialog-title button, .references { display: none; }
   .soap section { break-inside: avoid; }
 }

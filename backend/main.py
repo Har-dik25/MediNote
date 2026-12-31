@@ -8,6 +8,7 @@ from typing import Optional
 from database import get_user_by_email, create_user, verify_password
 
 from audio_processor import process_audio
+from semantic import MODEL_DIR, MODEL_ID
 from llm_core import generate_soap_note, extract_clinical_entities
 from tools import check_drug_interaction, lookup_guideline, suggest_icd10, lookup_drug_info, suggest_tests
 from rag_engine import get_collection_stats, RAG_AVAILABLE
@@ -38,7 +39,7 @@ class DrugInteractionRequest(BaseModel):
 
 class QueryRequest(BaseModel):
     query: str
-    top_k: Optional[int] = 5
+    top_k: int = Field(default=5, ge=1, le=20)
     region: Optional[str] = None
 
 class SignupRequest(BaseModel):
@@ -63,6 +64,8 @@ async def health_check():
         "revision": os.getenv("RENDER_GIT_COMMIT", "local")[:12],
         "retrieval": "full-text" if os.getenv("MEDIMATE_INDEX") else "vector",
         "rag_available": RAG_AVAILABLE,
+        "draft_engine": MODEL_ID if MODEL_DIR else "rules",
+        "code_edition": "ICD-10-CM FY 2027" if os.getenv("MEDIMATE_INDEX") else "local",
         "collection_stats": stats
     }
 
@@ -77,11 +80,14 @@ def generate_soap_from_text(request: TranscriptRequest):
         raise HTTPException(503, "AI generation is not configured. You can still write a note manually.")
     if soap.get("mode") == "error":
         raise HTTPException(502, "AI generation failed. Try again or write a note manually.")
+    if not any(section != "Not documented" for section in soap["sections"].values()):
+        raise HTTPException(422, "Enter the visit details as well as the headings.")
     return {
         "soap": soap,
-        "icd10": suggest_icd10(text, top_k=5),
+        # A full conversation is not a diagnosis or a coding query.
+        "icd10": [],
         "tests": suggest_tests(text, top_k=5, region=request.region),
-        "extracted_entities": extract_clinical_entities(text + "\n" + soap["soap_note"])
+        "extracted_entities": extract_clinical_entities(text)
     }
 
 
@@ -116,32 +122,32 @@ def generate_soap_from_audio(file: UploadFile = File(...), region: Optional[str]
 
 @app.post("/api/tools/drug-interaction")
 def check_interaction(request: DrugInteractionRequest):
-    """Checks for interactions between two drugs via OpenFDA."""
+    """Check FDA co-reports. These cannot determine interaction status."""
     result = check_drug_interaction(request.drug1, request.drug2)
     return {"interaction": result}
 
 @app.get("/api/tools/guidelines")
-async def get_guidelines(query: str, region: Optional[str] = None):
+def get_guidelines(query: str, region: Optional[str] = None):
     """Searches clinical guidelines."""
     result = lookup_guideline(query, region=region)
     return {"result": result}
 
 @app.get("/api/tools/drug-info")
-async def get_drug_info(drug_name: str):
+def get_drug_info(drug_name: str):
     """Looks up drug information from local RAG."""
     result = lookup_drug_info(drug_name)
     return {"result": result}
 
 @app.post("/api/tools/icd10")
-async def get_icd10(request: QueryRequest):
+def get_icd10(request: QueryRequest):
     """Suggests ICD-10 codes based on clinical query."""
     result = suggest_icd10(request.query, top_k=request.top_k)
     return {"suggestions": result}
 
 @app.post("/api/tools/tests")
-async def get_tests(request: QueryRequest):
-    """Suggests diagnostic tests based on clinical query."""
-    result = suggest_tests(request.query, top_k=request.top_k)
+def get_tests(request: QueryRequest):
+    """Find explicitly documented tests in a plan."""
+    result = suggest_tests(request.query, top_k=request.top_k, region=request.region)
     return {"suggestions": result}
 
 # --- Authentication Endpoints ---

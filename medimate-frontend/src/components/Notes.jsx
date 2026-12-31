@@ -57,7 +57,12 @@ export function NoteDialog({ note, onClose, onChange, onDelete }) {
       <div className="row"><p className="hint">{note.createdAt ? formatDate(note.createdAt, true) : 'New manual note'}</p>
         <span className={'badge ' + note.status}>{note.status}</span></div>
       <Message danger>{note.warning?.replace(/\*\*/g, '')}</Message>
-      {note.origin !== 'manual' && <Message>{note.origin === 'example' ? 'Fictional example' : note.origin === 'legacy' ? 'Imported prototype note' : 'AI-generated note'} · Requires clinician review. For evaluation only.</Message>}
+      {note.origin !== 'manual' && <Message>{note.origin === 'example' ? 'Fictional example' : note.origin === 'legacy' ? 'Imported prototype note' : note.extractive ? 'Draft organized from the transcript' : 'AI-generated note'} · Requires clinician review. For evaluation only.</Message>}
+      {note.original && <details className="source-review">
+        <summary>Compare with original transcript</summary>
+        <p className="hint">Available until you close this review. Check speaker attribution, numbers and missing details.</p>
+        <p>{note.original}</p>
+      </details>}
       <div className="soap">
         {sections.map(k => <section key={k}>
           <h3>{k}</h3>
@@ -84,11 +89,9 @@ export function NoteDialog({ note, onClose, onChange, onDelete }) {
         </>}
       </div>
       {!editing && <div className="references stack">
-        {!!note.icd10?.length && <section><h3>Suggested ICD-10 codes</h3>{note.icd10.map((v,i) =>
-          <p key={i}><strong>{v.code}</strong> {v.description}</p>)}</section>}
-        {!!note.tests?.length && <section><h3>Tests mentioned in references</h3>{note.tests.map((v,i) =>
-          <p key={i}><strong>{v.test || v.code}</strong> {v.rationale || v.description} {v.source}</p>)}</section>}
-        <ClinicalTools entities={note.entities} />
+        {note.extractive && !!note.tests?.length && <section><h3>Tests mentioned in the plan</h3>{note.tests.map((v,i) =>
+          <p key={i}><strong>{v.test}</strong> · {v.rationale}</p>)}</section>}
+        <ClinicalTools entities={note.extractive ? note.entities : undefined} />
       </div>}
     </div>
   </Dialog>;

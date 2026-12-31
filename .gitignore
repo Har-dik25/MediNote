@@ -18,3 +18,4 @@ frontend/
 *.db
 *.sqlite
 *.sqlite3
+backend/.models/

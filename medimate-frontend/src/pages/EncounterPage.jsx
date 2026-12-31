@@ -79,7 +79,8 @@ export default function EncounterPage() {
       }
       const result = await api.generateNote(text.trim(), user.region, request.signal);
       if (!request.signal.aborted) {
-        setSelected(api.addNote(target.id, result));
+        // Keep comparison text in memory until the review closes.
+        setSelected({ ...api.addNote(target.id, result), original: text.trim() });
         reset();
       }
     } catch (err) {
@@ -132,7 +133,7 @@ export default function EncounterPage() {
           </button>}
         <input hidden aria-label="Audio file" ref={upload} type="file" accept=".mp3,.wav,.webm,.mp4,.m4a,.ogg"
           onChange={e => { attach(e.target.files[0]); e.target.value = ''; }} />
-        <p className="hint">{mode === 'text' ? 'Review your transcript before sending it to the AI service. Use fictional data only.' :
+        <p className="hint">{mode === 'text' ? 'Check names, doses and denials before generating. Use fictional data only.' :
           'Use fictional audio only. Recordings up to 15 minutes are sent to the server when you transcribe.'}</p>
         <Message danger>{error}</Message>
         <div className="row submission">
@@ -158,7 +159,7 @@ export default function EncounterPage() {
     }} />}
     {selected && <NoteDialog note={selected} onChange={note => {
       if (!selected.id) reset();
-      setSelected(note);
+      setSelected({ ...note, original: selected.original });
     }} onClose={() => setSelected(null)} />}
   </>;
 }

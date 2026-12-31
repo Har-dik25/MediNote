@@ -10,7 +10,7 @@
 
 Choose **Explore demo** and then **Try sample**. Review the transcript, generate a SOAP note, edit the four sections and approve the draft. The demo opens with fictional records and resets when you refresh or leave it. The app also supports typed notes, microphone recordings and audio uploads.
 
-**Use fictional information only.** The prototype stores profiles and saved patient records in the browser. It does not provide clinical-grade access controls, backups or synchronization. On the hosted site, audio submitted for transcription goes to the API server. Text submitted for generation goes to the API and Groq. Drug report queries use OpenFDA. All AI drafts require clinician review.
+**Use fictional information only.** The prototype stores profiles and saved patient records in the browser. It does not provide clinical-grade access controls, backups or synchronization. On the hosted site, audio submitted for transcription goes to the API server. The server organizes the text locally using MiniLM and explicit section rules. Only co-report searches send drug names to openFDA. All AI drafts require clinician review.
 
 ## How the deployment fits together
 
@@ -19,86 +19,57 @@ Choose **Explore demo** and then **Try sample**. Review the transcript, generate
 | React and Vite | Vercel | Serves the workspace and forwards /api requests to the backend |
 | FastAPI | Render | Runs the Python API and Whisper transcription on the server |
 | Reference search | SQLite FTS5 on Render | Searches the bundled regional guideline excerpts, drug documents and ICD-10 entries |
-| Draft generation | Groq | Uses the model selected by GROQ_MODEL on the backend |
+| Draft generation | Local MiniLM and rules | Organizes the transcript into sections without adding reference text |
 
 Both deployments use this repository. The Vercel project root is `medimate-frontend`. The Render service root is `backend`. The Docker image builds the search index and packages a small Whisper model before accepting requests. The local Python workflow below can use ChromaDB and sentence-transformers for vector search. See the [frontend guide](medimate-frontend/README.md) for storage, testing and routing details.
 
-## 🚀 Quickstart Guide
+## Review a draft
 
-### Prerequisites
-- Python 3.10+
-- Node.js 22+
-- At least 2GB of free disk space
-- An API key from [Groq](https://console.groq.com)
+Open **Compare with original transcript** in the first draft review. Check names, medication details, numbers, denials, uncertainty and who said what. The comparison is available until you close that review. Saved drafts contain the organized original wording. They can include unrelated speech. The app has no automatic speaker identification.
 
-### Installation
+Use **ICD-10-CM catalog** for a separate US code search. The API no longer turns every mention into a diagnosis code or a test suggestion. See [sources, tests and limitations](docs/accuracy.md).
 
-1. **Clone the repository:**
-   ```bash
-   git clone https://github.com/Har-dik25/MediNote.git
-   cd MediNote
-   ```
+## Run the hosted configuration locally
 
-2. **Backend Setup:**
-   ```bash
-   cd backend
-   # Windows
-   python -m venv venv
-   .\venv\Scripts\Activate.ps1
-   # macOS/Linux
-   # python -m venv venv && source venv/bin/activate
-   
-   pip install -r requirements.txt
-   ```
-   Create a `.env` file in the `backend` directory and add your Groq API key:
-   ```ini
-   GROQ_API_KEY=your_groq_api_key_here
-   ```
+Use Docker and Node.js 22 or later. Neither a paid inference endpoint nor an API key is required. The image downloads public model weights during the build.
 
-3. **Frontend Setup:**
-   ```bash
-   cd ../medimate-frontend
-   npm ci
-   cp .env.example .env.local
-   ```
-
-### Running the Application
-
-1. **Initialize the Knowledge Base (One-time setup):**
-   ```bash
-   cd backend
-   python setup_data.py
-   ```
-   *This script fetches regional guidelines (NICE, CDC, EMA, WHO), OpenFDA data, and builds the local ChromaDB vector index.*
-
-2. **Start the Backend:**
-   ```bash
-   cd backend
-   uvicorn main:app --reload
-   ```
-
-3. **Start the Frontend:**
-   In a new terminal window:
-   ```bash
-   cd medimate-frontend
-   npm run dev
-   ```
-   *Navigate to `http://localhost:5173` in your web browser.*
-
-### Running Tests
-Ensure system stability by running the backend test suite:
-```bash
-cd backend
-python -m pytest tests/ -v
+```sh
+docker build -t medimate-api backend
+docker run --rm -p 8000:7860 medimate-api
 ```
 
----
+In a second terminal, run the following commands from the repository root.
+
+```sh
+cd medimate-frontend
+npm ci
+cp .env.example .env.local
+npm run dev
+```
+
+The frontend uses Vite's development proxy. Open the URL Vite prints.
+
+## Tests
+
+For the backend use Python 3.12. To exercise the full deployment index and the MiniLM checks, set the two environment variables in the following example. On Windows use PowerShell's `$env:NAME = "value"` syntax.
+
+```sh
+cd backend
+python -m pip install -r requirements-render.txt pytest httpx
+export MEDIMATE_INDEX="$PWD/references.sqlite"
+export MEDIMATE_MINILM="$PWD/.models/minilm"
+python prepare_resources.py --model "$MEDIMATE_MINILM"
+python lite_index.py
+python -m pytest tests -q
+```
+
+For local transcription outside Docker, download the tiny model with `faster_whisper.utils.download_model` and point `MEDIMATE_WHISPER` to the model directory. Run `npm run lint`, `npm test` and `npm run build` in the frontend folder.
 
 ## 📂 Project Structure
 
 ```
 MediNote/
-├── backend/                # FastAPI backend, LLM integrations, RAG engines
+├── backend/                # FastAPI backend, local inference and reference search
 │   ├── data/               # Downloaded guidelines and vector db (generated)
 │   ├── tests/              # Automated pytest suite
 │   ├── setup_data.py       # Knowledge base initialization and scrapers
@@ -113,8 +84,7 @@ MediNote/
 ## 🗺️ Roadmap
 
 1. **FHIR / HL7 Integration:** Exporting generated SOAP notes directly into standard EHR systems (Epic, Cerner).
-2. **Local LLM Execution (Ollama):** Removing the Groq API dependency entirely by running a 4-bit quantized Llama 3 model directly on-device using Ollama.
-3. **Multi-Speaker Diarization:** Accurately attributing transcribed text to "Doctor" or "Patient".
+2. **Multi-Speaker Diarization:** Accurately attributing transcribed text to "Doctor" or "Patient".
 
 ---
 

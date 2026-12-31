@@ -64,3 +64,24 @@ test('failed generation never substitutes a sample note', async t => {
   await assert.rejects(api.generateNote('Fictional encounter', 'UK (NICE)'), { status: 503 });
   assert.equal(api.listNotes().length, count);
 });
+
+test('preserves literal headings within the new structured source sections', async t => {
+  const sections = { subjective: 'Patient: Plan: unclear.\nICD-10 was discussed.', objective: 'Not documented',
+    assessment: 'Possible migraine.', plan: 'Not documented' };
+  t.mock.method(globalThis, 'fetch', async () => Response.json({
+    soap: { mode: 'extractive', sections, soap_note: 'Subjective: legacy' }
+  }));
+  const draft = await api.generateNote('Fictional', 'UK');
+  assert.deepEqual(draft.soap, sections);
+  assert.equal(draft.extractive, true);
+  assert.equal(draft.original, undefined);
+});
+
+test('catalog lookup sends only the search phrase and formats code descriptions', async t => {
+  t.mock.method(globalThis, 'fetch', async (url, request) => {
+    assert.equal(url, '/api/tools/icd10');
+    assert.deepEqual(JSON.parse(request.body), { query: 'E11.9', top_k: 8 });
+    return Response.json({ suggestions: [{ code: 'E11.9', description: 'Example' }] });
+  });
+  assert.match(await api.tool('codes', 'E11.9'), /E11\.9 +Example/);
+});

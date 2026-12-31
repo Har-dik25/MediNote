@@ -1,0 +1,281 @@
+[
+  {
+    "name": "METFORMIN HYDROCHLORIDE",
+    "brand": "METFORMIN HYDROCHLORIDE",
+    "manufacturer": "Preferred Pharmaceuticals Inc.",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261222",
+    "set_id": "103080cb-6381-44f6-8a31-1fc81e7c890f"
+  },
+  {
+    "name": "LISINOPRIL",
+    "brand": "Zestril",
+    "manufacturer": "Upsher-Smith Laboratories, LLC",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261223",
+    "set_id": "838c2d78-d2d8-4981-9ec9-e50ef9e1a5d8"
+  },
+  {
+    "name": "AMOXICILLIN",
+    "brand": "Amoxicillin",
+    "manufacturer": "REMEDYREPACK INC.",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261222",
+    "set_id": "102c62ca-da20-4866-84a8-e3513824af4a"
+  },
+  {
+    "name": "ACETAMINOPHEN",
+    "brand": "Acetaminophen",
+    "manufacturer": "Softgel Healthcare Pvt Ltd",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261226",
+    "set_id": "352bb451-ffdc-411a-e063-6294a90a8cf5"
+  },
+  {
+    "name": "SITAGLIPTIN PHOSPHATE",
+    "brand": "Sitagliptin Phosphate",
+    "manufacturer": "Sandoz Inc",
+    "route": "ORAL",
+    "class": "",
+    "date": "20260510",
+    "set_id": "cebc8388-c9db-4e27-8d6b-0d9bdc9d766d"
+  },
+  {
+    "name": "EMPAGLIFLOZIN",
+    "brand": "Jardiance",
+    "manufacturer": "Cardinal Health 107, LLC",
+    "route": "ORAL",
+    "class": "Sodium-Glucose Cotransporter 2 Inhibitor [EPC]",
+    "date": "20261201",
+    "set_id": "5777b8a8-ada6-4950-8548-43a1de11f075"
+  },
+  {
+    "name": "VALSARTAN",
+    "brand": "Valsartan",
+    "manufacturer": "Bostal LLC",
+    "route": "ORAL",
+    "class": "Angiotensin 2 Receptor Blocker [EPC]",
+    "date": "20261213",
+    "set_id": "d2ea1058-9947-4bd6-95aa-fab098d3c4f0"
+  },
+  {
+    "name": "ALBUTEROL SULFATE",
+    "brand": "VENTOLIN HFA",
+    "manufacturer": "Sportpharm LLC",
+    "route": "RESPIRATORY (INHALATION)",
+    "class": "",
+    "date": "20261218",
+    "set_id": "f1e8b8d9-e3aa-45fd-9db3-1c288789d279"
+  },
+  {
+    "name": "MONTELUKAST SODIUM",
+    "brand": "montelukast sodium",
+    "manufacturer": "REMEDYREPACK INC.",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261210",
+    "set_id": "1ee9f233-1406-4c70-a9b0-e7432bff165e"
+  },
+  {
+    "name": "BUDESONIDE",
+    "brand": "PULMICORT FLEXHALER",
+    "manufacturer": "H2-Pharma LLC",
+    "route": "RESPIRATORY (INHALATION)",
+    "class": "Corticosteroid [EPC]",
+    "date": "20261215",
+    "set_id": "10f2ae5b-a6fb-4804-9111-0cd067c2b1b2"
+  },
+  {
+    "name": "PREDNISONE",
+    "brand": "Prednisone",
+    "manufacturer": "St. Mary's Medical Park Pharmacy",
+    "route": "ORAL",
+    "class": "Corticosteroid [EPC]",
+    "date": "20261222",
+    "set_id": "1b3ea4cc-5bc6-ae47-e063-6294a90af13d"
+  },
+  {
+    "name": "GABAPENTIN",
+    "brand": "Gabapentin",
+    "manufacturer": "St. Mary's Medical Park Pharmacy",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261228",
+    "set_id": "c85ae572-9893-629e-e053-2995a90a23fc"
+  },
+  {
+    "name": "OMEPRAZOLE",
+    "brand": "Omeprazole",
+    "manufacturer": "Preferred Pharmaceuticals Inc.",
+    "route": "ORAL",
+    "class": "Proton Pump Inhibitor [EPC]",
+    "date": "20261218",
+    "set_id": "0fb314cb-6291-422c-98ff-24d8449992f6"
+  },
+  {
+    "name": "ASPIRIN",
+    "brand": "Aspirin Low Dose",
+    "manufacturer": "Major Pharmaceuticals",
+    "route": "ORAL",
+    "class": "Nonsteroidal Anti-inflammatory Drug [EPC], Platelet Aggregation Inhibitor [EPC]",
+    "date": "20261228",
+    "set_id": "44730dfb-5062-4015-924b-c30b6c2b19c2"
+  },
+  {
+    "name": "WARFARIN SODIUM",
+    "brand": "Warfarin Sodium",
+    "manufacturer": "Bryant Ranch Prepack",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261218",
+    "set_id": "694e258d-86bd-440c-870b-a7d27fb1c467"
+  },
+  {
+    "name": "IBUPROFEN",
+    "brand": "Ibuprofen",
+    "manufacturer": "Famora Inc",
+    "route": "ORAL",
+    "class": "Nonsteroidal Anti-inflammatory Drug [EPC]",
+    "date": "20261229",
+    "set_id": "790d2917-733b-4b59-933c-2701dbf0ee16"
+  },
+  {
+    "name": "ATORVASTATIN CALCIUM",
+    "brand": "Atorvastatin calcium",
+    "manufacturer": "Bryant Ranch Prepack",
+    "route": "ORAL",
+    "class": "HMG-CoA Reductase Inhibitor [EPC]",
+    "date": "20261228",
+    "set_id": "20f820ba-9600-4b51-bf23-8c99e815674c"
+  },
+  {
+    "name": "AMLODIPINE BESYLATE",
+    "brand": "Amlodipine Besylate",
+    "manufacturer": "REMEDYREPACK INC.",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261221",
+    "set_id": "c6b1a481-670f-423a-9262-8b7fd8d595c7"
+  },
+  {
+    "name": "HYDROCHLOROTHIAZIDE",
+    "brand": "Hydrochlorothiazide",
+    "manufacturer": "Preferred Pharmaceuticals Inc.",
+    "route": "ORAL",
+    "class": "Thiazide Diuretic [EPC]",
+    "date": "20261218",
+    "set_id": "82ad0fdf-5d47-4c2d-883b-f28b2d3fb6b0"
+  },
+  {
+    "name": "LOSARTAN POTASSIUM",
+    "brand": "Losartan Potassium",
+    "manufacturer": "Coupler LLC",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261228",
+    "set_id": "63b4e451-8c7a-e3c6-e063-6394a90a67b2"
+  },
+  {
+    "name": "AZITHROMYCIN",
+    "brand": "Azithromycin",
+    "manufacturer": "Bionpharma Inc.",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261222",
+    "set_id": "859bb02c-a4bc-46fa-9fc9-def1219b5dfb"
+  },
+  {
+    "name": "LEVOTHYROXINE SODIUM",
+    "brand": "Levothyroxine Sodium",
+    "manufacturer": "Northwind Health Company, LLC",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261229",
+    "set_id": "f86fab39-bbd9-a51c-e053-6294a90accd0"
+  },
+  {
+    "name": "FOLIC ACID",
+    "brand": "Folic Acid",
+    "manufacturer": "Preferred Pharmaceuticals Inc.",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261218",
+    "set_id": "a4fd896d-0a44-4e53-bbb0-d716765e58b1"
+  },
+  {
+    "name": "CETIRIZINE HYDROCHLORIDE",
+    "brand": "cetirizine hydrochloride",
+    "manufacturer": "PD-Rx Pharmaceuticals, Inc.",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261228",
+    "set_id": "03c0a599-072a-10ef-e063-6394a90a9698"
+  },
+  {
+    "name": "NAPROXEN",
+    "brand": "Naproxen",
+    "manufacturer": "Preferred Pharmaceuticals Inc.",
+    "route": "ORAL",
+    "class": "Nonsteroidal Anti-inflammatory Drug [EPC]",
+    "date": "20261218",
+    "set_id": "727913f6-9542-4a2d-9318-4b7ff521bffd"
+  },
+  {
+    "name": "DICLOFENAC SODIUM",
+    "brand": "Diclofenac Sodium",
+    "manufacturer": "NorthStar Rx LLC",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261222",
+    "set_id": "c7431496-c0ef-403a-9716-92d942709b3d"
+  },
+  {
+    "name": "PANTOPRAZOLE SODIUM",
+    "brand": "Pantoprazole Sodium",
+    "manufacturer": "Bryant Ranch Prepack",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261216",
+    "set_id": "03dea010-4bae-43ab-893e-9bbddb58062d"
+  },
+  {
+    "name": "SIMVASTATIN",
+    "brand": "Simvastatin",
+    "manufacturer": "Quallent Pharmaceuticals Health LLC",
+    "route": "ORAL",
+    "class": "HMG-CoA Reductase Inhibitor [EPC]",
+    "date": "20261225",
+    "set_id": "2b4255a7-f9f5-4235-8dbb-b0f03acbd624"
+  },
+  {
+    "name": "FUROSEMIDE",
+    "brand": "Furosemide",
+    "manufacturer": "Preferred Pharmaceuticals Inc.",
+    "route": "ORAL",
+    "class": "Loop Diuretic [EPC]",
+    "date": "20261218",
+    "set_id": "ede9846b-b4c5-4be2-9188-fd65e66cd893"
+  },
+  {
+    "name": "PREGABALIN",
+    "brand": "Pregabalin",
+    "manufacturer": "St. Mary's Medical Park Pharmacy",
+    "route": "ORAL",
+    "class": "",
+    "date": "20261228",
+    "set_id": "3dd7930b-f544-f18b-e063-6294a90a0541"
+  },
+  {
+    "name": "EZETIMIBE",
+    "brand": "Ezetimibe",
+    "manufacturer": "Orient Pharma Co., Ltd.",
+    "route": "ORAL",
+    "class": "Dietary Cholesterol Absorption Inhibitor [EPC]",
+    "date": "20261204",
+    "set_id": "b6e77d9b-a553-63e0-e053-2a95a90a18fe"
+  }
+]

@@ -40,7 +40,7 @@ export default function SettingsPage() {
         <Field label="Sign out after inactivity" name="autoLogoutMinutes" defaultValue={user.autoLogoutMinutes || 15}>
           {[5, 15, 30, 60].map(n => <option key={n} value={n}>{n} minutes</option>)}
         </Field>
-        <p className="hint">{user.demo ? 'This is a temporary demo.' : 'Profiles and notes are stored in this browser.'} Use fictional data only. Text sent for generation may be processed by Groq. Audio is processed on the API server.</p>
+        <p className="hint">{user.demo ? 'This is a temporary demo.' : 'Profiles and notes are stored in this browser.'} Use fictional data only. The API server processes transcripts and audio. Drug co-report searches send the two names to the FDA.</p>
       </section>
     </div>
   </form>;

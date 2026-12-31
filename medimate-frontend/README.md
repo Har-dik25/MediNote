@@ -10,7 +10,7 @@ Choose **Explore demo** to open a temporary workspace with fictional patients. U
 
 Use only invented information and unique test passwords. This is an evaluation prototype. Local profiles do not provide server authentication. Browser storage holds profiles, password verifiers, patient records, and notes. The demo uses memory only. Clearing browser storage removes local records. Legacy single-profile records are imported on first use. If multiple old profiles shared one list, the old keys are retained without assigning their records to a new owner.
 
-Recordings go to the API host for transcription. Generating notes sends text to the API and Groq. Reference lookups use the API and interaction searches use OpenFDA. No fabricated results are substituted when services fail.
+Recordings go to the API host for transcription. The API groups submitted text into sections on the same server. The first draft review can show the input text until the dialog closes. Reference lookups use the API. Co-report searches send drug names to openFDA. No fabricated results are substituted when services fail.
 
 ## Development
 
@@ -21,7 +21,7 @@ Recordings go to the API host for transcription. Generating notes sends text to 
 
 ## Hosting
 
-The Vercel project root is medimate-frontend. Render builds backend/Dockerfile from the backend directory. It creates a SQLite FTS5 index from the bundled reference documents and runs a CPU version of Whisper on the API host. The standard desktop backend setup can still use ChromaDB. Set GROQ_API_KEY only on the backend and optionally override GROQ_MODEL there. Confirm the API revision and index counts using /api/health after a deployment.
+The Vercel project root is medimate-frontend. Render builds backend/Dockerfile from the backend directory. It creates a SQLite FTS5 index from the bundled reference documents and runs a CPU version of Whisper on the API host. The standard desktop backend setup can still use ChromaDB. MiniLM runs on the server without a hosted inference key. Confirm the API revision and index counts using /api/health after a deployment.
 
 ## Artwork
 
