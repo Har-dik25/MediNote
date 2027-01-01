@@ -1,0 +1,38 @@
+[
+  {
+    "title": "Cough and a short answer",
+    "text": "Doctor: Good morning. What brings you in today?\nPatient: I've had a dry cough for three days. I've had a dry cough for three days.\nDoctor: Any fever?\nPatient: No.\nDoctor: Your temperature is 37.1 °C. Your lungs sound clear.\nDoctor: I suspect a viral infection. We will review in one week.\nPatient: Thank you."
+  },
+  {
+    "title": "Corrected medication dose",
+    "text": "Doctor: What medications do you take?\nPatient: I take metformin 500 mg twice daily.\nPatient: Sorry, I meant 500 mg once daily, not twice daily.\nDoctor: Your blood pressure is 126/78. Your blood pressure is 126/78.\nDoctor: We agreed to check the medication list next week."
+  },
+  {
+    "title": "Family history and a drug allergy",
+    "text": "Doctor: Is there any family history of diabetes?\nPatient: My father has diabetes. My dad has diabetes.\nPatient: I do not have diabetes. I am allergic to penicillin.\nDoctor: Any other allergies?\nPatient: No other allergies.\nDoctor: We will update your allergy list."
+  },
+  {
+    "title": "Headache with uncertain assessment",
+    "text": "Doctor: Could you describe the problem?\nPatient: I have a headache every morning. Every morning I get a headache.\nDoctor: Any nausea or vomiting?\nPatient: No.\nDoctor: On examination, your temperature is 36.8 C.\nDoctor: This could be a migraine, but it is not confirmed.\nDoctor: We discussed keeping a headache diary. We discussed keeping a headache diary."
+  },
+  {
+    "title": "Two blood pressure readings",
+    "text": "Doctor: How have things been?\nPatient: My blood pressure at home was 142/90 yesterday.\nDoctor: Today your blood pressure is 136/84. On repeat it is 130/82.\nDoctor: Please bring your home readings to the next visit.\nPatient: Okay."
+  },
+  {
+    "title": "A symptom changes over time",
+    "text": "Doctor: Do you still have pain in your left knee?\nPatient: My left knee hurt yesterday. My left knee does not hurt today.\nPatient: My right knee hurts today.\nDoctor: No swelling on examination. No swelling on examination.\nDoctor: Let's review in two weeks."
+  },
+  {
+    "title": "Sleep follow-up",
+    "text": "Doctor: Hello. How are you sleeping?\nPatient: I wake up twice every night. I wake up two times each night.\nDoctor: How long has this been happening?\nPatient: For about a month.\nDoctor: We will review your sleep diary next month. We will go over your sleep diary next month."
+  },
+  {
+    "title": "Short replies and an unanswered question",
+    "text": "Doctor: Any dizziness?\nPatient: Yes, when I stand up.\nDoctor: Have you fainted?\nPatient: No.\nDoctor: Do you have a fever?"
+  },
+  {
+    "title": "Visit without a clinical assessment",
+    "text": "Doctor: What brings you in?\nPatient: I'm here for a copy of my records. I'm here for a copy of my records.\nDoctor: Okay.\nPatient: Thank you."
+  }
+]

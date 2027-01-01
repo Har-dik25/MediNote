@@ -5,9 +5,22 @@ MediMate is a prototype for fictional information. The checks below assess sourc
 ## How the draft works
 
 - On the hosted API, [Whisper Tiny](https://huggingface.co/Systran/faster-whisper-tiny) transcribes uploads locally with speech detection enabled. Check transcription errors before generating a draft. The model can miss quiet speech and confuse names or numbers.
-- Explicit section and speaker markers and common cues take priority. A quantized [MiniLM sentence encoder](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) compares up to 64 ambiguous sentences with example phrases. It also reorders relevant regional reference excerpts. The Docker build pins the revision and verifies both files. No Hugging Face inference requests or Groq calls are made.
-- This is extractive. The draft can retain questions, repetitions and quoted instructions. It cannot independently diagnose or reconcile conflicting accounts. Ambiguous or excess sentences default to Subjective. Review the wording and section placement. Keyword alerts can include historical or negated mentions. Absence of an alert cannot rule out an emergency.
+- Explicit section and speaker markers and common cues take priority. A quantized [MiniLM sentence encoder](https://huggingface.co/sentence-transformers/all-MiniLM-L12-v2) compares up to 64 ambiguous sentences with example phrases. It also reorders relevant regional reference excerpts. The Docker build pins the revision and verifies both files. No Hugging Face inference requests or Groq calls are made.
+- Short answers stay paired with their questions. Common greetings and repetitions are removed. The system only merges nearby paraphrases when speaker, section and normalized wording agree and their MiniLM similarity reaches 0.85. Up to 96 distinct sentences are compared for paraphrases. Exact duplicates do not require inference.
+- The draft can still retain questions, repetitions and quoted instructions. A narrow correction rule handles explicit changes to a single medication regimen. Check corrections against the original transcript, especially doses and timing. It cannot independently diagnose or reconcile conflicting accounts. Ambiguous or excess sentences default to Subjective. Review the wording and section placement. Keyword alerts can include historical or negated mentions. Absence of an alert cannot rule out an emergency.
 - Codes are a separate manual lookup. The list of tests is derived only from plan text. It can miss abbreviations and conditional wording. Editing the note clears the extracted list. The original transcript comparison is kept in the initial review only. The saved draft still contains source wording.
+
+## Model comparison on fictional English inputs
+
+The [comparison script](../backend/tests/compare_models.py) checks whether a model ranks an equivalent sentence above one with a changed fact. It also checks the section classifier without the extra speaker and section rules. Run it with one or more model folders containing the quantized ONNX file named model.onnx and the corresponding tokenizer.json. Each folder uses the same pooling code. The sentence triplets and section checks are separate from the [nine dialogues](../backend/tests/dialogues.json).
+
+| Model | Closer paraphrase out of 20 | Correct section out of 15 |
+| --- | ---: | ---: |
+| [Original MiniLM-L6](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2) | 12 | 9 |
+| [Paraphrase MiniLM-L6](https://huggingface.co/sentence-transformers/paraphrase-MiniLM-L6-v2) | 12 | 9 |
+| [Selected MiniLM-L12](https://huggingface.co/sentence-transformers/all-MiniLM-L12-v2) | 14 | 10 |
+
+These are small development checks. The results do not establish a clinical accuracy rate. The [conversation tests](../backend/tests/test_dialogues.py) separately check changed doses, times, body sides, symptom denials, uncertain assessments and unanswered questions. Audio transcription errors are outside this text comparison.
 
 ## Reference data
 

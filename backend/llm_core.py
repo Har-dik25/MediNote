@@ -2,6 +2,7 @@
 import re
 
 from semantic import MODEL_DIR, MODEL_ID, classify
+from dialogue import organize
 
 EMERGENCY_KEYWORDS = [
     "suicidal", "suicide", "self-harm", "overdose",
@@ -37,14 +38,19 @@ REPORT = re.compile(r"\b(den(?:y|ied|ies)|report(?:s|ed)?|family history|mother|
                     r"taking|used to|complains?|describes?|presents? with)\b", re.I)
 PLAN = re.compile(r"\b(we (?:will|agreed|plan|discussed|should meet|should review)|i (?:will|recommend|advised|prescribed)|"
                   r"plan (?:is|to)|ordered|prescribed|advised|referred|recommended|review in|return in|"
-                  r"follow[- ]?up (?:in|with|arranged|scheduled)|start|continue|recheck|schedule)\b", re.I)
+                  r"follow[- ]?up (?:in|with|arranged|scheduled)|start|continue|recheck|schedule|"
+                  r"let['’]s (?:review|arrange|repeat|meet|check|schedule|see)|please (?:bring|return|keep|record)|"
+                  r"we['’]ll (?:review|arrange|order|check|repeat|call|meet)|come back in)\b", re.I)
 OBJECTIVE = re.compile(r"\b(on (?:exam|examination)|exam(?:ination)? (?:shows?|revealed)|"
-                       r"labs? (?:show|result)|measured|observed|"
+                       r"labs? (?:show|result)|measured|observed|(?:lungs?|chest) (?:sound |are )?clear|"
+                       r"(?:on repeat|repeat reading|repeat measurement)\b.{0,20}\d|"
                        r"(?:bp|blood pressure|hr|heart rate|pulse|temp(?:erature)?|spo2|"
                        r"oxygen saturation|weight|hba1c|respiratory rate)\b[^\n.!?]{0,28}\d|"
                        r"no (?:vitals|measurements|exam)(?: taken| recorded| performed)?)", re.I)
 ASSESSMENT = re.compile(r"\b(?:assessment|impression|diagnosis) (?:is|was|of)|"
-                        r"^(?:i suspect|i think|likely |possible |suspect(?:ed)? |consistent with )", re.I)
+                        r"^(?:i suspect\b|i think\b|likely |possible |suspect(?:ed)? |consistent with |"
+                        r"(?:this|it) (?:could be|may be|might be|is likely|looks like|is consistent with) |"
+                        r"my (?:impression|assessment) is )", re.I)
 
 
 def flag_out_of_scope(transcript):
@@ -62,6 +68,7 @@ def _parts(text):
     role = section = None
     start = 0
     blocks = []
+    text = re.sub(r"(?im)(^|(?<=[.!?])\s+)(?:dr\.?|doctor)\s+[A-Z][\w'-]*\s*:", r"\1Doctor:", text)
     for marker in MARKER.finditer(text):
         blocks.append((role, section, text[start:marker.start()]))
         tag = marker[1].lower()
@@ -86,6 +93,8 @@ def _parts(text):
             if not label:
                 if role == "Patient" or line.endswith("?"):
                     label = "subjective"
+                elif role and ASSESSMENT.search(line):
+                    label = "assessment"
                 elif PLAN.search(line) and not re.search(r"^(?:patient |i )?(?:reports?|denies|declined|stopped)\b", line, re.I):
                     label = "plan"
                 elif REPORT.search(line):
@@ -103,7 +112,7 @@ def extract_clinical_entities(transcript):
     for _, label, line in _parts(transcript):
         if label == "assessment" and len(line) <= 100 and re.fullmatch(r"[\w '()./-]+", line):
             if not re.search(r"\b(no|not|negative|denies|possible|likely|suspect\w*|rule|family|history|"
-                             r"uncertain|excluded|resolved|without|mother|father|versus|vs|may|might|think|consistent)\b", line, re.I):
+                             r"uncertain|excluded|resolved|without|mother|father|versus|vs|may|might|could|think|consistent|looks)\b", line, re.I):
                 condition = re.sub(r"^(?:assessment|impression|diagnosis) is\s+", "", line, flags=re.I).rstrip(".")
             break
     return {"drugs": [], "condition": condition}
@@ -114,17 +123,15 @@ def generate_soap_note(transcript: str, region: str = None) -> dict:
     parts = list(_parts(transcript))
     unknown = [line for _, label, line in parts if label is None]
     predicted = iter(classify(unknown))
-    fields = {key: [] for key in HEADINGS}
-    for role, label, line in parts:
-        section = label or next(predicted)
-        text = f"{role}: {line}" if role else line
-        fields[section].append(text)
-    sections = {k: "\n".join(v) or "Not documented" for k, v in fields.items()}
+    labeled = [(role, label or next(predicted), line) for role, label, line in parts]
+    sections, duplicates, review = organize(labeled, HEADINGS)
     note = "\n\n".join(f"{k.title()}:\n{v}" for k, v in sections.items())
     return {
         "mode": "extractive",
         "model": MODEL_ID if MODEL_DIR else "rules",
         "sections": sections,
+        "duplicates_removed": duplicates,
+        "review": review,
         "soap_note": note + SAFETY_DISCLAIMER,
         "context_used": "",
         "rag_enabled": False,

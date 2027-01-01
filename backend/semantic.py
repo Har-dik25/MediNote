@@ -5,7 +5,7 @@ import os
 from threading import Lock
 
 MODEL_DIR = os.getenv("MEDIMATE_MINILM")
-MODEL_ID = "sentence-transformers/all-MiniLM-L6-v2"
+MODEL_ID = "sentence-transformers/all-MiniLM-L12-v2"
 _inference = Lock()
 
 
@@ -73,6 +73,17 @@ def classify(sentences):
             if scores[first] >= .55 and scores[first] - scores[second] >= .12:
                 labels[i] = list(EXAMPLES)[first]
     return labels
+
+
+def equivalent_pairs(pairs):
+    """Confirm narrowly normalized paraphrases. Exact matches need no inference."""
+    if not pairs or not MODEL_DIR:
+        return set()
+    # A bounded number of distinct source sentences per visit. Never cache their vectors.
+    texts = list(dict.fromkeys(line for pair in pairs for line in pair))[:96]
+    vectors = dict(zip(texts, encode(texts)))
+    return {(a, b) for a, b in pairs if a in vectors and b in vectors and
+            float(vectors[a] @ vectors[b]) >= .85}
 
 
 def rerank(query, matches):

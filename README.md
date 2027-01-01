@@ -25,7 +25,7 @@ Both deployments use this repository. The Vercel project root is `medimate-front
 
 ## Review a draft
 
-Open **Compare with original transcript** in the first draft review. Check names, medication details, numbers, denials, uncertainty and who said what. The comparison is available until you close that review. Saved drafts contain the organized original wording. They can include unrelated speech. The app has no automatic speaker identification.
+Open **Compare with original transcript** in the first draft review. Check names, medication details, numbers, denials, uncertainty and who said what. The comparison is available until you close that review. Drafts condense some phrases and short replies. Check corrections against the original while it is available. They can include unrelated speech. The app has no automatic speaker identification.
 
 Use **ICD-10-CM catalog** for a separate US code search. The API no longer turns every mention into a diagnosis code or a test suggestion. See [sources, tests and limitations](docs/accuracy.md).
 
@@ -91,7 +91,7 @@ MediNote/
 ## ⚠️ Important Disclaimers
 
 - **Not for Clinical Use:** MediMate is a prototype and proof-of-concept. All AI-generated outputs MUST be reviewed by a qualified healthcare professional.
-- **General Embeddings:** The embedding model (`all-MiniLM-L6-v2`) is a general-purpose model, not specifically trained on clinical corpora.
+- **General Embeddings:** The embedding model (`all-MiniLM-L12-v2`) is a general-purpose model, not specifically trained on clinical corpora.
 
 ## 🤝 Contributing
 

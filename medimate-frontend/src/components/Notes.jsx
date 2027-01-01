@@ -58,8 +58,10 @@ export function NoteDialog({ note, onClose, onChange, onDelete }) {
         <span className={'badge ' + note.status}>{note.status}</span></div>
       <Message danger>{note.warning?.replace(/\*\*/g, '')}</Message>
       {note.origin !== 'manual' && <Message>{note.origin === 'example' ? 'Fictional example' : note.origin === 'legacy' ? 'Imported prototype note' : note.extractive ? 'Draft organized from the transcript' : 'AI-generated note'} · Requires clinician review. For evaluation only.</Message>}
+      {note.review?.map(message => <Message key={message}>{message}</Message>)}
       {note.original && <details className="source-review">
         <summary>Compare with original transcript</summary>
+        {!!note.duplicates && <p className="hint">{note.duplicates} repeated {note.duplicates === 1 ? 'statement' : 'statements'} removed from this draft.</p>}
         <p className="hint">Available until you close this review. Check speaker attribution, numbers and missing details.</p>
         <p>{note.original}</p>
       </details>}

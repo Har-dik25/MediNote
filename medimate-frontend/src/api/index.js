@@ -30,6 +30,8 @@ export const api = {
       throw new ApiError(502, 'Incomplete draft. Please review the transcript and try again.');
     }
     return { origin: 'ai', soap: structured || parseSoap(raw), extractive: data.soap.mode === 'extractive',
+      duplicates: data.soap.duplicates_removed || 0,
+      review: Array.isArray(data.soap.review) ? data.soap.review : [],
       tests: data.soap.mode === 'extractive' ? data.tests || [] : [],
       entities: data.extracted_entities, warning: data.soap.safety?.is_emergency
         ? data.soap.safety.warning || 'Review the safety flag on this encounter.' : '' };

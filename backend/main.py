@@ -81,7 +81,7 @@ def generate_soap_from_text(request: TranscriptRequest):
     if soap.get("mode") == "error":
         raise HTTPException(502, "AI generation failed. Try again or write a note manually.")
     if not any(section != "Not documented" for section in soap["sections"].values()):
-        raise HTTPException(422, "Enter the visit details as well as the headings.")
+        raise HTTPException(422, "No visit details found. Add the patient's responses or the clinician's findings.")
     return {
         "soap": soap,
         # A full conversation is not a diagnosis or a coding query.

@@ -69,11 +69,14 @@ test('preserves literal headings within the new structured source sections', asy
   const sections = { subjective: 'Patient: Plan: unclear.\nICD-10 was discussed.', objective: 'Not documented',
     assessment: 'Possible migraine.', plan: 'Not documented' };
   t.mock.method(globalThis, 'fetch', async () => Response.json({
-    soap: { mode: 'extractive', sections, soap_note: 'Subjective: legacy' }
+    soap: { mode: 'extractive', sections, soap_note: 'Subjective: legacy',
+      review: ['Check correction'], duplicates_removed: 2 }
   }));
   const draft = await api.generateNote('Fictional', 'UK');
   assert.deepEqual(draft.soap, sections);
   assert.equal(draft.extractive, true);
+  assert.deepEqual(draft.review, ['Check correction']);
+  assert.equal(draft.duplicates, 2);
   assert.equal(draft.original, undefined);
 });
 
